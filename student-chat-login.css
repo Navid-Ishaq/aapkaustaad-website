@@ -60,3 +60,31 @@
 #student-chat #login-panel .sc-login-about {color:#145bb9!important;margin:5px 0 0;font-weight:650;font-size:14px;}
 #student-chat #login-panel .sc-login-trust {margin-top:8px;font-size:14px;gap:6px 14px;}
 @media(max-width:760px){#student-chat #login-panel .sc-login-footer{grid-template-columns:1fr;grid-row:3;}#student-chat #login-panel .sc-login-footer-col{padding:14px;}#student-chat #login-panel .sc-login-footer-col+ .sc-login-footer-col{border-left:0;border-top:1px solid #c9dce5;}#student-chat #login-panel figure img{height:160px;}}
+
+/* 4.9.10 final login showcase; routine notice only, errors remain visible. */
+#student-chat:has(>#login-panel:not([hidden])) > #status.sc-login-routine{display:none!important}
+#student-chat:has(>#login-panel:not([hidden])){padding-top:4px!important}
+#student-chat #login-panel .sc-login-carousel{border:1px solid #e9c16b;border-radius:12px;overflow:hidden;background:#102f4b;margin:0 0 12px}
+#student-chat #login-panel .sc-login-slides{aspect-ratio:4/3;max-height:clamp(230px,36vh,420px);position:relative;overflow:hidden}
+#student-chat #login-panel .sc-login-slide{margin:0;border:0;border-radius:0;position:absolute;inset:0;background:#102f4b}
+#student-chat #login-panel .sc-login-slide[hidden]{display:none!important}
+#student-chat #login-panel .sc-login-slide img{width:100%;height:100%;object-fit:contain;object-position:center;animation:sc-slide-in .55s ease both}
+@keyframes sc-slide-in{from{opacity:.35}to{opacity:1}}
+#student-chat #login-panel .sc-slide-controls{display:flex;align-items:center;justify-content:center;gap:12px;padding:5px 8px;background:#102f4b}
+#student-chat #login-panel .sc-slide-controls button{display:inline-grid;place-items:center;width:30px;min-width:0;height:30px;min-height:0;padding:0;margin:0;border:1px solid #ffffff55;border-radius:6px;background:#234c6e;color:white;font-size:18px;line-height:1;cursor:pointer}
+#student-chat #login-panel .sc-slide-dots{display:flex;gap:4px;align-items:center}
+#student-chat #login-panel .sc-slide-dots button{width:18px;height:28px;border:0;background:transparent;position:relative}
+#student-chat #login-panel .sc-slide-dots button:before{content:'';width:7px;height:7px;border-radius:50%;background:#b8cad8;display:block}
+#student-chat #login-panel .sc-slide-dots button[aria-pressed=true]:before{background:#f5cc73;width:12px;border-radius:6px}
+#student-chat #login-panel .sc-slide-controls button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#student-chat #login-panel .sc-slide-caption{font-size:12px;text-align:center;color:#e5eff6;padding:0 8px 8px}
+#student-chat #login-panel .sc-login-features article{border:1px solid #dce8ef;box-shadow:0 3px 9px #092c4320}
+#student-chat #login-panel .sc-login-features strong{font-size:14px}
+#student-chat #login-panel .sc-login-features p{font-size:13px}
+#student-chat #login-panel .sc-login-footer{background:#f3f8fb;gap:12px;padding:12px;box-sizing:border-box}
+#student-chat #login-panel .sc-login-footer-col{background:white;border:1px solid #cddfe8;border-radius:10px;padding:14px 16px;box-sizing:border-box}
+#student-chat #login-panel .sc-login-footer-col+ .sc-login-footer-col{border:1px solid #cddfe8}
+#student-chat #login-panel .sc-login-footer-col>strong,#student-chat #login-panel .sc-notice>strong{font-size:17px;display:block;margin-bottom:6px}
+#student-chat #login-panel .sc-login-right{padding:clamp(18px,2.2vw,32px)}
+@media(max-width:760px){#student-chat:has(>#login-panel:not([hidden])){width:calc(100% - 20px)}#student-chat #login-panel .sc-login-right{padding:20px 16px}#student-chat #login-panel .sc-login-hero{padding:16px}#student-chat #login-panel .sc-login-slides{max-height:320px}#student-chat #login-panel .sc-login-footer{gap:8px;padding:8px}#student-chat #login-panel #login-form input{font-size:16px}#student-chat #login-panel .sc-login-features img{max-height:none}}
+@media(prefers-reduced-motion:reduce){#student-chat #login-panel .sc-login-slide img{animation:none}}
