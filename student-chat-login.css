@@ -32,3 +32,31 @@
 #login-panel .sc-login-trust {display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:15px;font-size:12px;font-weight:650;color:#126358;}
 @media(max-width:1100px){#login-panel .sc-login-features{grid-template-columns:repeat(2,minmax(0,1fr));}#login-panel .sc-login-features img{max-height:85px;}}
 @media(max-width:760px){#student-chat > #login-panel:not([hidden]){grid-template-columns:1fr;}#login-panel .sc-login-right{grid-row:1;}#login-panel .sc-login-hero{grid-row:2;}#login-panel figure img{height:190px;}}
+
+/* 4.9.8: compact login and high-contrast, full-width information band. */
+#student-chat:has(>#login-panel:not([hidden])) {padding:4px 0 16px!important;box-sizing:border-box;}
+#student-chat:has(>#login-panel:not([hidden])) > #status {margin:0 0 8px!important;padding:6px 12px;font-size:13px;}
+#student-chat > #login-panel:not([hidden]) {margin:0 auto!important;}
+#student-chat #login-panel .sc-login-hero {padding:clamp(14px,1.7vw,25px);}
+#student-chat #login-panel .sc-login-hero h1 {color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:clamp(24px,2.6vw,36px)!important;margin:6px 0!important;text-shadow:0 1px 2px #0004;}
+#student-chat #login-panel .sc-login-hero>p {margin:4px 0 10px;}
+#student-chat #login-panel figure {margin-bottom:10px;}
+#student-chat #login-panel figure img {height:clamp(125px,17vh,205px);object-position:center 18%;}
+#student-chat #login-panel .sc-login-features img {aspect-ratio:1.9;}
+#student-chat #login-panel .sc-login-right {padding:clamp(16px,2vw,30px);}
+#student-chat #login-panel .sc-login-logo {height:48px;margin-bottom:5px;}
+#student-chat #login-panel .sc-login-right>h2 {margin:6px 0!important;font-size:clamp(24px,2.3vw,32px)!important;}
+#student-chat #login-panel .sc-login-intro {margin:0 0 12px;}
+#student-chat #login-panel #login-form {gap:5px;}
+#student-chat #login-panel #login-form label {margin:3px 0 0;}
+#student-chat #login-panel #login-form input {min-height:44px;}
+#student-chat #login-panel #login-form button {margin-top:6px;}
+#student-chat #login-panel .sc-login-footer {grid-column:1/-1;display:grid;grid-template-columns:1.18fr 1fr;gap:0;background:#edf6fa;border-top:2px solid #e9c16b;color:#173554;}
+#student-chat #login-panel .sc-login-footer-col {padding:12px 22px;min-width:0;font-size:16px;line-height:1.45;}
+#student-chat #login-panel .sc-login-footer-col+ .sc-login-footer-col {border-left:1px solid #c9dce5;}
+#student-chat #login-panel .sc-login-footer-col strong {color:#123e64;}
+#student-chat #login-panel .sc-login-footer .sc-notice {background:none;border:0;margin:0;padding:0;font-size:inherit;}
+#student-chat #login-panel .sc-login-footer p {margin:4px 0;font-size:15px;line-height:1.45;}
+#student-chat #login-panel .sc-login-about {color:#145bb9!important;margin:5px 0 0;font-weight:650;font-size:14px;}
+#student-chat #login-panel .sc-login-trust {margin-top:8px;font-size:14px;gap:6px 14px;}
+@media(max-width:760px){#student-chat #login-panel .sc-login-footer{grid-template-columns:1fr;grid-row:3;}#student-chat #login-panel .sc-login-footer-col{padding:14px;}#student-chat #login-panel .sc-login-footer-col+ .sc-login-footer-col{border-left:0;border-top:1px solid #c9dce5;}#student-chat #login-panel figure img{height:160px;}}
