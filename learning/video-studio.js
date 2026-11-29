@@ -1,28 +1,32 @@
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
-export const DEFAULT_VIDEO='https://www.youtube.com/watch?v=ffoADmjy0dw&t=24s';
+export const DEFAULT_VIDEO='https://www.youtube.com/watch?v=VEvhnd09QI4&t=2s';
+export const PUNJABI_VIDEO='https://www.youtube.com/watch?v=Am6MuHrGX0E';
+export const VIDEO_KEYS=['en','es','en_pa','es_pa'];
+export const questionLang=l=>l.split('_')[0];
 export const LANGS=['en','es'];
-export const langLabel=l=>l==='en'?'English':'Español';
+export const langLabel=l=>(questionLang(l)==='en'?'English':'Español')+(l.endsWith('_pa')?' / Punjabi':' / Urdu');
 export function youtubeId(value){
  try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return '';const h=u.hostname;let id=h==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(h)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:'')):'';return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:'';}catch{return '';}
 }
-export const available=(q,l)=>!!q?.[l]?.trim()&&Array.isArray(q.opts)&&q.opts.every(o=>!!o[l==='es'?0:1]?.trim());
-export const dedicated=v=>typeof v==='string'&&!!youtubeId(v)&&youtubeId(v)!==youtubeId(DEFAULT_VIDEO);
-export function videoInfo(q,l){const raw=q?.['youtube_'+l];return {done:dedicated(raw),url:dedicated(raw)?raw:youtubeId(q?.youtube_url)?q.youtube_url:DEFAULT_VIDEO};}
+export const available=(q,l)=>!!q?.[questionLang(l)]?.trim()&&Array.isArray(q.opts)&&q.opts.every(o=>!!o[questionLang(l)==='es'?0:1]?.trim());
+export const dedicated=v=>typeof v==='string'&&!!youtubeId(v)&&!['ffoADmjy0dw','VEvhnd09QI4','Am6MuHrGX0E'].includes(youtubeId(v));
+export function videoInfo(q,l){const raw=q?.['youtube_'+l];return {done:dedicated(raw),url:dedicated(raw)?raw:l.endsWith('_pa')?PUNJABI_VIDEO:dedicated(q?.youtube_url)?q.youtube_url:DEFAULT_VIDEO};}
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
 const btn=(s,fn,cls)=>{const b=el('button',s,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const add=(p,...xs)=>{p.append(...xs);return p;};
 export function studentVideoLinks(panel,q,a){
  if(!(a.mode==='practice'||a.result))return;
  const row=el('div',undefined,'video-student-row');
- for(const l of LANGS){if(!a.permissions?.[l]||!a[l]||!available(q,l))continue;const v=videoInfo(q,l);const link=el('a',l==='en'?'▶ YouTube English':'▶ YouTube Español','video-language-link video-'+l);link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';link.title=v.done?'Watch teacher-confirmed explanation':'Watch available video · dedicated explanation pending';const group=add(el('span',undefined,'video-link-group'),link);if(!v.done)group.append(el('span','Pending','video-pending'));row.append(group);}
+ for(const l of VIDEO_KEYS){if(!a.permissions?.[questionLang(l)]||!a[questionLang(l)]||!available(q,l))continue;const v=videoInfo(q,l);const link=el('a','▶ YouTube '+langLabel(l),'video-language-link video-'+questionLang(l));link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';link.title=v.done?'Watch teacher-confirmed explanation':'Watch available video · dedicated explanation pending';const group=add(el('span',undefined,'video-link-group'),link);if(!v.done)group.append(el('span','Pending','video-pending'));row.append(group);}
  if(row.childElementCount)panel.append(row);
 }
-export function studioButtons(q,open){const row=el('div',undefined,'video-studio-buttons');for(const l of LANGS)if(available(q,l))row.append(btn('▣ Create '+(l==='en'?'English':'Spanish')+' Video',()=>open(l),'video-create video-'+l));return row;}
-export function openTeachingStudio(record,lang){
+export function studioButtons(q,open){const row=el('div',undefined,'video-studio-buttons');for(const l of LANGS)if(available(q,l)){const group=el('div',undefined,'video-create-group'),select=el('select');select.setAttribute('aria-label',langLabel(l)+' explanation language');for(const [v,label] of [['ur','Urdu'],['pa','Punjabi']]){const o=el('option',label);o.value=v;select.append(o);}group.append(select,btn('▣ Create '+(l==='en'?'English':'Spanish')+' Video',()=>open(l,select.value),'video-create video-'+l));row.append(group);}return row;}
+export function questionToolbox(panel,tools){if(!tools.childElementCount)return;const details=el('details',undefined,'question-toolbox'),summary=el('summary','ⓘ','question-toolbox-toggle');summary.title='Question toolbox';summary.setAttribute('aria-label','Question toolbox');details.append(summary,tools);panel.append(details);}
+export function openTeachingStudio(record,lang,explanation='ur'){
  const q=record.question;if(!LANGS.includes(lang)||!available(q,lang))throw Error('This question is not available in the selected language.');
  if(document.getElementById('alnoor-video-studio'))return;
  const en=lang==='en',tr=(a,b)=>en?a:b,idx=en?1:0;
- const d=el('dialog',undefined,'alnoor-studio');d.id='alnoor-video-studio';d.setAttribute('aria-label',tr('Teaching studio','Estudio docente'));
+ const d=el('dialog',undefined,'alnoor-studio');d.id='alnoor-video-studio';d.setAttribute('aria-label',tr('Teaching studio','Estudio docente')+' · '+(explanation==='pa'?'Punjabi':'Urdu'));
  const shell=el('div',undefined,'studio-shell'),tools=el('div',undefined,'studio-tools'),stage=el('div',undefined,'studio-stage'),lesson=el('div',undefined,'studio-lesson'),outro=el('div',undefined,'studio-outro');outro.hidden=true;
  let size=26,showAnswer=false,showReference=false,showOutro=false,imageRight=true;
  const slider=el('input');slider.type='range';slider.min='14';slider.max='40';slider.value=String(size);slider.setAttribute('aria-label',tr('Font size','Tamaño de letra'));const sizeText=el('span',size+'px');

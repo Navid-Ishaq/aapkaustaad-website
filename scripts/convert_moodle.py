@@ -56,7 +56,7 @@ for q in parse(a.xml).getroot().findall('question'):
     question=dict(es=es,en=en,opts=opts,correct=correct[0],imgs=imgs,refs=refs,feedback_text='\n'.join(feedback))
     soup=BeautifulSoup(q.findtext('generalfeedback/text') or '', 'html.parser')
     for link in soup.find_all('a'):
-        field={'AL-NOOR YouTube Explanation':'youtube_url','AL-NOOR YouTube English':'youtube_en','AL-NOOR YouTube Spanish':'youtube_es'}.get(link.get_text(strip=True))
+        field={'AL-NOOR YouTube Explanation':'youtube_url','AL-NOOR YouTube English':'youtube_en','AL-NOOR YouTube Spanish':'youtube_es','AL-NOOR YouTube English Punjabi':'youtube_en_pa','AL-NOOR YouTube Spanish Punjabi':'youtube_es_pa'}.get(link.get_text(strip=True))
         if field and link.get('href') and field not in question:question[field]=link['href']
     questions.append(question)
 if not 1<=len(questions)<=300:raise ValueError('Expected 1–300 questions')

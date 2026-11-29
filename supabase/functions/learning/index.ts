@@ -36,10 +36,12 @@ Deno.serve(async req=>{
  const validYoutube=function(value: string){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname;const id=host==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(host)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:null)):null;return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
  const defaultVideoId='ffoADmjy0dw';
  const videoId=(value:string)=>{if(!validYoutube(value))return '';const u=new URL(value);return u.hostname==='youtu.be'?u.pathname.slice(1):u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.split('/')[2];};
- const dedicated=(value:any)=>typeof value==='string'&&validYoutube(value)&&videoId(value)!==defaultVideoId;
- const videoAvailable=(q:any,l:string)=>!!q[l]?.trim()&&q.opts.every((o:any)=>!!o[l==='es'?0:1]?.trim());
- const videoFields=(q:any,p:any)=>Object.fromEntries(['en','es'].filter(l=>p[l]).map(l=>['youtube_'+l,dedicated(q['youtube_'+l])?q['youtube_'+l]:'']));
- const progress=(qs:any[])=>qs.map(q=>({en:videoAvailable(q,'en')?dedicated(q.youtube_en):null,es:videoAvailable(q,'es')?dedicated(q.youtube_es):null}));
+ const dedicated=(value:any)=>typeof value==='string'&&validYoutube(value)&&![defaultVideoId,'VEvhnd09QI4','Am6MuHrGX0E'].includes(videoId(value)??'');
+ const videoKeys=['en','es','en_pa','es_pa'];
+ const questionLang=(l:string)=>l.split('_')[0];
+ const videoAvailable=(q:any,l:string)=>!!q[questionLang(l)]?.trim()&&q.opts.every((o:any)=>!!o[questionLang(l)==='es'?0:1]?.trim());
+ const videoFields=(q:any,p:any)=>Object.fromEntries(videoKeys.filter(l=>p[questionLang(l)]).map(l=>['youtube_'+l,dedicated(q['youtube_'+l])?q['youtube_'+l]:'']));
+ const progress=(qs:any[])=>qs.map(q=>Object.fromEntries(videoKeys.map(l=>[l,videoAvailable(q,l)?dedicated(q['youtube_'+l]):null])));
  const sameLesson=(a:any,b:any)=>!!b&&JSON.stringify([a.es,a.en,a.opts,a.correct,a.imgs??[],a.refs??[],a.feedback_text??''])===JSON.stringify([b.es,b.en,b.opts,b.correct,b.imgs??[],b.refs??[],b.feedback_text??'']);
  const reference=async(q:any,sign=images,p:any={en:true,es:true})=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:'',...videoFields(q,p)});
  const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...(showReference?await reference(q,sign,p):{})});
@@ -74,7 +76,7 @@ Deno.serve(async req=>{
   return reply({attempt:a,questions:t.questions.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
  }
  if(['answer','finish','review','question','questions-batch','resume'].includes(b.action)){
-  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const q=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)?{...x,youtube_url:latest.youtube_url??'',youtube_en:latest.youtube_en??'',youtube_es:latest.youtube_es??''}:x;});const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
+  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const q=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)?{...x,youtube_url:latest.youtube_url??'',...Object.fromEntries(videoKeys.map(l=>['youtube_'+l,latest['youtube_'+l]??'']))}:x;});const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
   if(b.action==='resume'){
    const course=await get('courses',s.course_id);
    return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
@@ -168,7 +170,7 @@ Deno.serve(async req=>{
  }
  if(b.action==='video-confirm'){
   const t=await get('tests',b.test),i=b.index,l=b.language;
-  requireValue(Number.isInteger(i)&&i>=0&&i<t.questions.length&&(l==='en'||l==='es'),'Invalid question or language');
+  requireValue(Number.isInteger(i)&&i>=0&&i<t.questions.length&&videoKeys.includes(l),'Invalid question or language');
   if(b.revision!==t.revision)return reply({error:'This test was edited elsewhere. Reload before saving.'},409);
   const current=t.questions[i];requireValue(videoAvailable(current,l),'Question unavailable in this language');
   requireValue(typeof b.url==='string'&&b.url.length<=2048,'Invalid video URL');const url=b.url.trim();

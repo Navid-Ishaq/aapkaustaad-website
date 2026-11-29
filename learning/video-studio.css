@@ -67,3 +67,6 @@
 @keyframes studio-url-shine{0%{transform:translateX(-150%)}45%,100%{transform:translateX(150%)}}
 #alnoor-video-studio .studio-promo-banner strong{max-height:none;overflow:visible;min-width:0;line-height:1.3;padding:0;white-space:normal}
 @media(prefers-reduced-motion:reduce){#alnoor-video-studio .studio-question-address,#alnoor-video-studio .studio-question-address:after{animation:none!important}}
+
+/* R4.13 compact toolbox */
+.question-toolbox{margin:4px 0 12px}.question-toolbox-toggle{list-style:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#103b59;color:white;font-size:22px;cursor:pointer}.question-toolbox-toggle::-webkit-details-marker{display:none}.question-toolbox[open]>.question-toolbox-toggle{background:#087d76}.question-toolbox-body{margin-top:8px;padding:12px;border:1px solid #cbdde9;border-radius:12px;background:#f7fafc}.video-create-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.video-create-group select{max-width:100%}.video-register-list{overflow:auto}.question-toolbox-body .video-student-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.question-toolbox-body .video-link-group{margin:0}.question-toolbox-body .video-language-link{font-size:14px}@media(max-width:600px){.question-toolbox-body .video-student-row{grid-template-columns:1fr}}
