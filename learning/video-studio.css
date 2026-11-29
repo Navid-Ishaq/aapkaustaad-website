@@ -56,3 +56,14 @@
 @media(prefers-reduced-motion:reduce){#alnoor-video-studio .studio-promo-banner:after,#alnoor-video-studio .studio-outro-actions span{animation:none!important}}
 #alnoor-video-studio .studio-outro-actions.studio-gold-actions span{background:#765313;color:#fff1c9}
 @media(max-width:480px){#alnoor-video-studio .studio-outro-actions span{font-size:clamp(10px,3vw,15px);white-space:normal}}
+
+/* R4.12.4: premium question branding, stable banner without recording scrollbars. */
+#alnoor-video-studio .studio-question-address{position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;box-sizing:border-box;width:100%;padding:12px 8px;background:#fff;border:2px solid var(--url-border,#c6a35c);border-radius:11px;margin-bottom:12px;animation:studio-url-glow 4s ease-in-out infinite}
+#alnoor-video-studio .studio-question-address .studio-wordmark{font-size:calc(clamp(12px,7.2cqi,36px)*var(--url-size,1));max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#alnoor-video-studio .studio-question-address:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#e9be5540 48%,transparent 70%);animation:studio-url-shine 5s infinite;pointer-events:none}
+#alnoor-video-studio .studio-url-no-shine:after{display:none}
+#alnoor-video-studio .studio-url-no-glow{animation:none}
+@keyframes studio-url-glow{0%,100%{box-shadow:0 2px 7px color-mix(in srgb,var(--url-border) 20%,transparent)}50%{box-shadow:0 2px 15px color-mix(in srgb,var(--url-border) 42%,transparent)}}
+@keyframes studio-url-shine{0%{transform:translateX(-150%)}45%,100%{transform:translateX(150%)}}
+#alnoor-video-studio .studio-promo-banner strong{max-height:none;overflow:visible;min-width:0;line-height:1.3;padding:0;white-space:normal}
+@media(prefers-reduced-motion:reduce){#alnoor-video-studio .studio-question-address,#alnoor-video-studio .studio-question-address:after{animation:none!important}}
