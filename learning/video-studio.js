@@ -29,7 +29,8 @@ export function openTeachingStudio(record,lang){
  function resize(n){size=Math.max(14,Math.min(40,Number(n)));stage.style.setProperty('--studio-font',size+'px');slider.value=String(size);sizeText.textContent=size+'px';}
  slider.oninput=()=>resize(slider.value);
  const logo=()=>{const im=el('img');im.src='../logo.png';im.alt='AL-NOOR';return im;};
- const brand=add(el('div',undefined,'studio-brand'),logo(),add(el('div'),el('strong','AL-NOOR Asian Educational Centre'),el('small','Aapka Ustaad · Learning Platform')));
+ const siteWordmark=()=>{const a=el('a',undefined,'studio-wordmark');a.href='https://www.aapkaustaad.com';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','www.aapkaustaad.com');for(const [s,c] of [['www.','domain'],['A','initial aap'],['ap','aap'],['K','initial ka'],['a','ka'],['U','initial ustaad'],['staad','ustaad'],['.com','domain']])a.append(el('span',s,c));return a;};
+ const brand=add(el('div',undefined,'studio-promotion'),el('strong',tr('For Full Tests & Online Practice — Please Register','Para acceder a todos los tests y practicar online, regístrate.')),siteWordmark());
  const grid=el('div',undefined,'studio-question-grid'),main=el('div',undefined,'studio-main'),pics=el('div',undefined,'studio-images');
  main.append(el('h1',q[lang],'studio-question'));
  const answers=el('div',undefined,'studio-options');q.opts.forEach((o,i)=>answers.append(add(el('div',undefined,'studio-option'),el('strong',String.fromCharCode(65+i)+'.'),el('span',o[idx]),el('span','✓','studio-tick'))));main.append(answers);
@@ -39,17 +40,26 @@ export function openTeachingStudio(record,lang){
  for(const src of record.previews?.refs||[]){const im=el('img');im.src=src;im.alt=tr('Reference image','Imagen de referencia');reference.append(im);}
  const hasRef=!!(q.feedback_text?.trim()||record.previews?.refs?.length);
  const refButton=btn(tr('ⓘ Reference','ⓘ Referencia'),()=>{showReference=!showReference;reference.hidden=!showReference;refButton.setAttribute('aria-expanded',String(showReference));if(showReference)reference.scrollIntoView({block:'nearest'});},'studio-ref-button');refButton.setAttribute('aria-expanded','false');if(hasRef)(pics.childElementCount?pics:main).append(refButton);
+ const hasImages=!!record.previews?.imgs?.length;if(hasImages)pics.prepend(brand);else main.prepend(brand);
  grid.append(main);if(pics.childElementCount)grid.append(pics);grid.classList.toggle('studio-side',imageRight&&pics.childElementCount>0);
- lesson.append(brand,grid,reference,el('footer','www.aapkaustaad.com','studio-footer'));
+ lesson.append(grid,reference);
  const reveal=btn(tr('Reveal answer','Mostrar respuesta'),()=>{showAnswer=!showAnswer;[...answers.children].forEach((node,i)=>node.classList.toggle('studio-correct',showAnswer&&i===q.correct));reveal.textContent=showAnswer?tr('Hide answer','Ocultar respuesta'):tr('Reveal answer','Mostrar respuesta');});
  const position=btn(tr('Image: right','Imagen: derecha'),()=>{imageRight=!imageRight;grid.classList.toggle('studio-side',imageRight&&pics.childElementCount>0);position.textContent=imageRight?tr('Image: right','Imagen: derecha'):tr('Image: below','Imagen: debajo');});if(!record.previews?.imgs?.length)position.hidden=true;
- outro.append(logo(),el('h1','AL-NOOR'),el('h2','Asian Educational Centre'),el('h2',tr('Learn. Practice. Succeed.','Aprende. Practica. Supera.')),el('p',tr('Register on our learning platform to practise more examination questions and join our classes.','Regístrate en nuestra plataforma para practicar más preguntas de examen y participar en nuestras clases.')),el('p',tr('Online practice tests · Video explanations · Teacher-led classes','Tests de práctica online · Vídeos explicativos · Clases con profesores')),el('strong','www.aapkaustaad.com','studio-outro-url'),el('p','Aapka Ustaad · '+tr('Your Learning Partner','Tu compañero de aprendizaje')));
+ const ur=(tag,text,cls)=>{const x=el(tag,text,cls);x.lang='ur';x.dir='rtl';return x;};
+ const pair=(roman,urdu,cls)=>add(el('div',undefined,'studio-outro-pair '+cls),el('p',roman,'studio-roman'),ur('p',urdu,'studio-urdu'));
+ const identity=add(el('div',undefined,'studio-outro-identity'),logo(),add(el('div'),el('strong','AL-NOOR Asian Educational Centre'),ur('p','النور ایشین ایجوکیشنل سینٹر','studio-urdu')));
+ const registration=pair('Mazeed test questions aur online practice ke liye hamari website par register karein.','مزید ٹیسٹ کوئسچنز اور آن لائن پریکٹس کے لیے ہماری ویب سائٹ پر رجسٹر کریں۔','studio-outro-register');
+ const social=pair('Hamare channel ko Subscribe karein, video ko Like karein aur apne doston ke saath Share karein.','ہمارے چینل کو سبسکرائب کریں، ویڈیو کو لائیک کریں اور اپنے دوستوں کے ساتھ شیئر کریں۔','studio-outro-social');
+ const actions=add(el('div',undefined,'studio-outro-actions'),...['Subscribe','Like','Share'].map(x=>el('span',x)));
+ outro.append(pair('Driving Theory Test ki Behtar Tayyari Karein!','ڈرائیونگ تھیوری ٹیسٹ کی بہتر تیاری کریں!','studio-outro-head'),registration,add(el('div',undefined,'studio-outro-address'),siteWordmark()),social,actions,pair('Seekhein. Practice Karein. Kamyab Hon.','سیکھیں۔ پریکٹس کریں۔ کامیاب ہوں۔','studio-outro-motto'),identity);
  const outroButton=btn(tr('Show outro','Mostrar cierre'),()=>{showOutro=!showOutro;lesson.hidden=showOutro;outro.hidden=!showOutro;outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;});
  const full=btn(tr('Full screen','Pantalla completa'),async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen();}catch{/* viewport-sized dialog remains usable */}});
  if(!shell.requestFullscreen)full.hidden=true;
- const hide=btn(tr('Hide tools (H)','Ocultar controles (H)'),()=>tools.hidden=true);
+ const display=btn('D',()=>setToolsHidden(false),'studio-display');display.hidden=true;display.title=tr('Display controls (H or D)','Mostrar controles (H o D)');display.setAttribute('aria-label',display.title);
+ function setToolsHidden(hidden){tools.hidden=hidden;display.hidden=!hidden;if(hidden)display.focus({preventScroll:true});else hide.focus({preventScroll:true});}
+ const hide=btn(tr('Hide tools (H)','Ocultar controles (H)'),()=>setToolsHidden(true));
  const close=btn(tr('Close studio','Cerrar estudio'),()=>d.close());
- const handleKey=e=>{if(e.key.toLowerCase()==='h'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target!==slider){e.preventDefault();tools.hidden=!tools.hidden;}};
+ const handleKey=e=>{if(['h','d'].includes(e.key.toLowerCase())&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target!==slider&&!e.repeat){e.preventDefault();setToolsHidden(e.key.toLowerCase()==='d'?false:!tools.hidden);}};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
- stage.append(lesson,outro);shell.append(tools,stage);d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.showModal();resize(size);return d;
+ stage.append(lesson,outro);shell.append(tools,stage,display);d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.showModal();resize(size);return d;
 }
