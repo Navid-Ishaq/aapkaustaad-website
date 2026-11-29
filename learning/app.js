@@ -1,4 +1,4 @@
-import {mountLibraryTools} from './library-tools.js?v=history1';
+import {mountLibraryTools} from './library-tools.js?v=delete1';
 import {downloadQuestionJpg, sameVisibleQuestion} from './question-snapshot.js?v=4.9.5';
 import {openExportManager} from './export-manager.js?v=youtube1';
 import {openMcqEditor} from './mcq-editor.js?v=youtube2';

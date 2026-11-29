@@ -244,6 +244,13 @@ Deno.serve(async req=>{
   if(rpc.error){console.error('Test history error',rpc.error.code,rpc.error.message);const allowed=['Unpublish selected tests before clearing history','An unfinished active exam exists. Finish it before clearing history','Attempt count changed. Preview again','Selected tests do not belong to this course or contain duplicates'];return reply({error:allowed.includes(rpc.error.message)?rpc.error.message:'History operation failed. Check SQL migration and function deployment.'},400);}
   return reply(rpc.data);
  }
+ if(b.action==='test-delete'){
+  await owner();
+  requireValue(b.confirm==='DELETE'&&Array.isArray(b.tests)&&b.tests.length>=1&&b.tests.length<=100,'Confirm deletion and select 1–100 tests');
+  const rpc=await admin.rpc('learn_delete_tests',{p_course:id(b.course),p_ids:b.tests.map(id)});
+  if(rpc.error){console.error('Test deletion error',rpc.error.code,rpc.error.message);const allowed=['Invalid test selection','Selected tests do not belong to this course or contain duplicates','Unpublish selected tests before deleting','Clear attempt history before deleting selected tests'];return reply({error:allowed.includes(rpc.error.message)?rpc.error.message:'Test deletion failed. Check SQL migration and function logs.'},400);}
+  return reply(rpc.data);
+ }
  if(b.action==='library-batch'){
   requireValue(Array.isArray(b.tests)&&b.tests.length>=1&&b.tests.length<=100,'Select 1–100 tests');
   requireValue(['publish','unpublish','move','copy','share'].includes(b.operation),'Invalid operation');
