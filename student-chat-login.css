@@ -88,3 +88,19 @@
 #student-chat #login-panel .sc-login-right{padding:clamp(18px,2.2vw,32px)}
 @media(max-width:760px){#student-chat:has(>#login-panel:not([hidden])){width:calc(100% - 20px)}#student-chat #login-panel .sc-login-right{padding:20px 16px}#student-chat #login-panel .sc-login-hero{padding:16px}#student-chat #login-panel .sc-login-slides{max-height:320px}#student-chat #login-panel .sc-login-footer{gap:8px;padding:8px}#student-chat #login-panel #login-form input{font-size:16px}#student-chat #login-panel .sc-login-features img{max-height:none}}
 @media(prefers-reduced-motion:reduce){#student-chat #login-panel .sc-login-slide img{animation:none}}
+
+/* 4.9.11: full-width landscape showcase, uncropped portrait posters, compact login. */
+#student-chat > #login-panel:not([hidden]){grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start}
+#student-chat #login-panel .sc-login-hero{align-self:stretch;min-width:0;padding:clamp(12px,1.5vw,22px)}
+#student-chat #login-panel .sc-login-carousel{margin:0}
+#student-chat #login-panel .sc-login-slides{aspect-ratio:4/3;max-height:none;width:100%;height:auto;min-height:0}
+#student-chat #login-panel .sc-login-slide{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;display:grid;place-items:center;margin:0;padding:0;box-sizing:border-box}
+#student-chat #login-panel .sc-login-slide img{display:block;width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;object-fit:contain;object-position:center;margin:0;padding:0}
+#student-chat #login-panel .sc-login-right{align-self:start;width:100%;max-width:480px;margin:0 auto;padding:clamp(16px,2vw,28px);box-sizing:border-box}
+#student-chat #login-panel .sc-login-logo{margin:0 auto 8px;height:56px}
+#student-chat #login-panel .sc-login-right>h2{font-size:clamp(24px,2.1vw,32px)!important}
+#student-chat #login-panel .sc-login-footer{grid-template-columns:1.65fr 1fr}
+#student-chat #login-panel .sc-slide-controls{gap:6px;flex-wrap:wrap}
+#student-chat #login-panel .sc-slide-dots{gap:1px}
+#student-chat #login-panel .sc-slide-dots button{width:16px}
+@media(max-width:760px){#student-chat > #login-panel:not([hidden]){grid-template-columns:minmax(0,1fr)}#student-chat #login-panel .sc-login-footer{grid-template-columns:1fr}#student-chat #login-panel .sc-login-right{max-width:none}#student-chat #login-panel .sc-login-hero{padding:12px}}
