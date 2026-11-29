@@ -45,3 +45,36 @@
 .enquiry-success-dialog .enquiry-success-done:hover { background:#10447f; }
 .enquiry-success-dialog button:focus-visible { outline:3px solid #62a9ef; outline-offset:3px; }
 @media(max-width:480px) { .enquiry-success-dialog .enquiry-success-content {padding:30px 18px 24px;} .enquiry-success-dialog h2 {font-size:22px !important;} }
+
+/* AL-NOOR enquiry premium 4.9.18: visual overrides only */
+.enquiry-page{background:linear-gradient(135deg,#edf4fc,#f7fbfc 70%);padding:24px 24px 48px}
+.enquiry-page .enquiry-intro,.enquiry-page .enquiry-card,.enquiry-page .enquiry-bottom{max-width:1120px;box-sizing:border-box}
+.enquiry-page .enquiry-intro{padding:26px 32px 24px;background:linear-gradient(115deg,#123558,#12558a 57%,#08665e);border-radius:18px;border-bottom:3px solid #e8bb60;box-shadow:0 10px 30px #173e651c;margin-bottom:22px}
+.enquiry-page .enquiry-eyebrow{color:#ffda8a!important;letter-spacing:.14em}
+.enquiry-page .enquiry-intro h1{color:#fff!important;font-size:clamp(1.9rem,3.5vw,2.8rem)!important;margin:8px 0 10px!important;text-shadow:0 2px 4px #092a4633}
+.enquiry-page .enquiry-intro p{color:#f0f7ff!important;font-size:16px;line-height:1.55;margin:0;max-width:850px}
+.enquiry-page .enquiry-chips{margin:16px 0 0;gap:8px}
+.enquiry-page .enquiry-chips span{background:#ffffff18;border-color:#ffffff55;color:#fff!important;padding:5px 11px}
+.enquiry-page .enquiry-card{padding:24px 30px 20px;border-color:#cdddec;box-shadow:0 12px 36px #173e6512;border-radius:18px}
+.enquiry-page .enquiry-card-heading{background:linear-gradient(110deg,#15558a,#08736b);border-radius:12px;border-bottom:3px solid #e8bb60;padding:15px 20px;margin-bottom:22px}
+.enquiry-page .enquiry-card-heading h2{color:#fff!important;font-size:24px!important;line-height:1.25!important;margin:0 0 4px!important}
+.enquiry-page .enquiry-card-heading p{color:#eaf6ff!important;margin:0!important;font-size:13px}
+.enquiry-page .enquiry-grid{gap:0 20px}
+.enquiry-page .enquiry-field{min-width:0;margin-bottom:16px}
+.enquiry-page .enquiry-field label{color:#153957;font-weight:700}
+.enquiry-page .enquiry-field input:not([type=checkbox]),.enquiry-page .enquiry-field select,.enquiry-page .enquiry-field textarea{box-sizing:border-box;max-width:100%;background:#f7faff;border:1px solid #b9cde0;border-radius:9px;min-height:46px;transition:background .18s,border-color .18s,box-shadow .18s}
+.enquiry-page .enquiry-field input:focus,.enquiry-page .enquiry-field select:focus,.enquiry-page .enquiry-field textarea:focus{background:#fff;border-color:#08756c;outline:3px solid #08756c25}
+.enquiry-page .enquiry-field textarea{min-height:120px}
+.enquiry-page .enquiry-help{color:#4b6177;line-height:1.5}
+.enquiry-page .enquiry-consent{padding:14px 16px;background:#eef8f5;border:1px solid #c6e3da;border-radius:10px}
+.enquiry-page .enquiry-consent label{margin:0;font-weight:500;color:#21483f}
+.enquiry-page .enquiry-consent input{accent-color:#08756c}
+.enquiry-page .enquiry-actions button,.enquiry-success-dialog .enquiry-success-done{background:linear-gradient(110deg,#1854a0,#08736b)!important;color:#fff!important;box-shadow:0 4px 12px #164c702b;border:1px solid #ffffff44;font-weight:800;width:auto;max-width:100%;padding:13px 25px}
+.enquiry-page .enquiry-actions button:not(:disabled):hover,.enquiry-success-dialog .enquiry-success-done:hover{background:linear-gradient(110deg,#123c78,#07594f)!important}
+.enquiry-page .enquiry-actions button:focus-visible,.enquiry-page .enquiry-bottom a:focus-visible{outline:3px solid #d6a536;outline-offset:3px}
+.enquiry-page .enquiry-bottom{margin-top:18px;background:#fff;border:1px solid #d2e1ec;border-radius:12px;padding:14px 20px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:#344b62}
+.enquiry-page .enquiry-bottom a{display:inline-block;background:#18558b;color:#fff!important;border-radius:8px;padding:7px 13px;font-weight:700;text-decoration:none}
+.enquiry-success-dialog{border-top:5px solid #08736b;box-shadow:0 25px 80px #102a5066}
+.enquiry-success-dialog .enquiry-success-reference{border:1px solid #cbddeb;background:#edf5fc}
+@media(max-width:650px){.enquiry-page{padding:14px 12px 40px}.enquiry-page .enquiry-intro{padding:20px 18px}.enquiry-page .enquiry-card{padding:15px}.enquiry-page .enquiry-grid{grid-template-columns:1fr}.enquiry-page .enquiry-card-heading{padding:13px 14px}.enquiry-page .enquiry-actions button{width:100%}.enquiry-page .enquiry-bottom{display:block}.enquiry-page .enquiry-bottom a{margin:6px}}
+@media(prefers-reduced-motion:reduce){.enquiry-page .enquiry-field *{transition:none!important}}
