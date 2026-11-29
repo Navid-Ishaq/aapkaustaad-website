@@ -1,0 +1,18 @@
+.an-home-videos{box-sizing:border-box;width:calc(100% - 40px);max-width:1280px;margin:24px auto 12px;padding:20px;border:1px solid #d3e0ed;border-radius:18px;background:#f4f8fc;box-shadow:0 8px 24px #153a5610;font-family:Inter,Segoe UI,Arial,sans-serif;line-height:1.5}
+.an-home-videos *{box-sizing:border-box}
+.an-home-videos .an-video-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 22px;background:linear-gradient(115deg,#12365d,#086c68);border-radius:12px;border-bottom:3px solid #eac05d;color:white;margin:0 0 16px}
+.an-home-videos .an-video-header span{font-size:11px;font-weight:700;letter-spacing:.12em;color:#f8d98e}
+.an-home-videos .an-video-header h2{font-size:clamp(22px,2.5vw,30px);line-height:1.2;color:#fff!important;margin:5px 0 6px;font-weight:800}
+.an-home-videos .an-video-header p{font-size:14px;line-height:1.5;color:#fff!important;margin:0}
+.an-home-videos .an-channel{background:#b91c1c;color:white!important;padding:11px 15px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;white-space:normal}
+.an-home-videos .an-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.an-home-videos .an-video-card{min-width:0;display:flex;flex-direction:column;overflow:hidden;background:white;border:1px solid #d5e1eb;border-radius:12px;box-shadow:0 3px 9px #12365d0d}
+.an-home-videos .an-video-frame{aspect-ratio:16/9;background:#142d45;width:100%}
+.an-home-videos iframe{display:block;width:100%;height:100%;border:0}
+.an-home-videos .an-video-info{padding:14px;display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:8px}
+.an-home-videos .an-video-info span{font-size:12px;font-weight:700;color:#08665e}
+.an-home-videos .an-video-info h3{font-size:16px;line-height:1.45;color:#18354e!important;margin:0 0 6px;font-weight:700;overflow-wrap:anywhere}
+.an-home-videos .an-video-info a{margin-top:auto;color:#fff!important;background:#b91c1c;padding:8px 12px;border-radius:7px;text-decoration:none;font-size:13px;font-weight:700}
+.an-home-videos a:hover{filter:brightness(1.12)}
+.an-home-videos a:focus-visible{outline:3px solid #e8b648;outline-offset:3px}
+@media(max-width:760px){.an-home-videos{width:calc(100% - 24px);padding:12px;margin-top:14px}.an-home-videos .an-video-grid{grid-template-columns:1fr}.an-home-videos .an-video-header{padding:15px}.an-home-videos .an-video-info h3{font-size:16px}}
