@@ -55,11 +55,19 @@ export function openTeachingStudio(record,lang){
  const outroButton=btn(tr('Show outro','Mostrar cierre'),()=>{showOutro=!showOutro;lesson.hidden=showOutro;outro.hidden=!showOutro;outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;});
  const full=btn(tr('Full screen','Pantalla completa'),async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen();}catch{/* viewport-sized dialog remains usable */}});
  if(!shell.requestFullscreen)full.hidden=true;
- const display=btn('D',()=>setToolsHidden(false),'studio-display');display.hidden=true;display.title=tr('Display controls (H or D)','Mostrar controles (H o D)');display.setAttribute('aria-label',display.title);
- function setToolsHidden(hidden){tools.hidden=hidden;display.hidden=!hidden;if(hidden)display.focus({preventScroll:true});else hide.focus({preventScroll:true});}
+ const quick=el('div',undefined,'studio-quick');quick.setAttribute('role','group');quick.setAttribute('aria-label',tr('Recording shortcuts','Atajos de grabación'));
+ const quickButton=(letter,label,fn)=>{const x=btn(letter,fn,'studio-quick-button');x.title=label;x.setAttribute('aria-label',label);x.setAttribute('aria-keyshortcuts',letter);return x;};
+ const display=quickButton('D',tr('Display / hide controls (D)','Mostrar / ocultar controles (D)'),()=>setToolsHidden(!tools.hidden));
+ const answerQuick=quickButton('A',tr('Show / hide answer (A)','Mostrar / ocultar respuesta (A)'),()=>{if(!showOutro)reveal.click();syncQuick();});
+ const outroQuick=quickButton('O',tr('Show outro (O)','Mostrar cierre (O)'),()=>{if(!showOutro)outroButton.click();syncQuick();});
+ const questionQuick=quickButton('Q',tr('Show question (Q)','Volver a la pregunta (Q)'),()=>{if(showOutro)outroButton.click();syncQuick();});
+ quick.append(display,answerQuick,outroQuick,questionQuick);
+ function syncQuick(){display.setAttribute('aria-pressed',String(!tools.hidden));answerQuick.disabled=showOutro;answerQuick.setAttribute('aria-pressed',String(showAnswer&&!showOutro));outroQuick.setAttribute('aria-pressed',String(showOutro));questionQuick.setAttribute('aria-pressed',String(!showOutro));}
+ function setToolsHidden(hidden){tools.hidden=hidden;shell.classList.toggle('studio-tools-hidden',hidden);syncQuick();if(hidden)display.focus({preventScroll:true});else hide.focus({preventScroll:true});}
  const hide=btn(tr('Hide tools (H)','Ocultar controles (H)'),()=>setToolsHidden(true));
  const close=btn(tr('Close studio','Cerrar estudio'),()=>d.close());
- const handleKey=e=>{if(['h','d'].includes(e.key.toLowerCase())&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.target!==slider&&!e.repeat){e.preventDefault();setToolsHidden(e.key.toLowerCase()==='d'?false:!tools.hidden);}};
+ reveal.addEventListener('click',syncQuick);outroButton.addEventListener('click',syncQuick);
+ const handleKey=e=>{const key=e.key.toLowerCase();if(!['h','d','a','o','q'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;e.preventDefault();if(key==='h'||key==='d')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else questionQuick.click();};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
- stage.append(lesson,outro);shell.append(tools,stage,display);d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.showModal();resize(size);return d;
+ stage.append(lesson,outro);shell.append(tools,stage,quick);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.showModal();resize(size);return d;
 }

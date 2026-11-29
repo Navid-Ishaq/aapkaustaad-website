@@ -28,3 +28,12 @@
 #alnoor-video-studio .studio-outro-identity strong{font-size:clamp(15px,2.5vh,26px)}
 #alnoor-video-studio .studio-outro-identity p{margin:0;font-size:clamp(15px,2.4vh,24px);line-height:1.4}
 @media(max-width:720px){#alnoor-video-studio .studio-wordmark{font-size:clamp(16px,5vw,30px)}#alnoor-video-studio .studio-outro-address .studio-wordmark{font-size:clamp(17px,5vw,32px)}#alnoor-video-studio .studio-outro{padding:16px;gap:8px}}
+
+/* R4.12.2: compact recording shortcuts, inside the fullscreen element. */
+#alnoor-video-studio .studio-quick{position:absolute;top:8px;right:10px;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center}
+#alnoor-video-studio .studio-quick-button{box-sizing:border-box;width:32px;height:32px;min-width:0;padding:0;border:1px solid #b5ccdf;border-radius:50%;background:#103b59;color:#fff;font:bold 15px system-ui;box-shadow:0 2px 7px #103b5925;cursor:pointer;line-height:1}
+#alnoor-video-studio .studio-quick-button[aria-pressed=true]{background:#087d76;border-color:#087d76}
+#alnoor-video-studio .studio-quick-button:disabled{opacity:.4;cursor:default}
+#alnoor-video-studio .studio-quick-button:focus-visible{outline:2px solid #087d76;outline-offset:2px}
+#alnoor-video-studio .studio-tools{padding-right:54px}
+#alnoor-video-studio .studio-stage{padding-right:48px;box-sizing:border-box}
