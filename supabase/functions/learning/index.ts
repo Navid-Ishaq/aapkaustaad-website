@@ -235,6 +235,15 @@ Deno.serve(async req=>{
  if(b.action==='admin'){
   const page=Math.max(0,Math.min(10000,Number(b.page)||0));return reply({courses:checked(await table('courses').select('*').order('name')),sections:checked(await table('sections').select('*')),students:checked(await admin.from('chat_profiles').select('id,display_name,active').eq('role','student').order('display_name').range(page*25,page*25+24)),classes:checked(await admin.from('chat_classes').select('id,name,archived').eq('archived',false)),access:checked(await table('access').select('*').range(0,999)),groups:checked(await table('groups').select('*')),settings:checked(await table('settings').select('*').single()),owner:checked(await admin.rpc('chat_owner_id'))===user.id});
  }
+ if(['test-history-preview','test-history-clear'].includes(b.action)){
+  await owner();
+  requireValue(Array.isArray(b.tests)&&b.tests.length>=1&&b.tests.length<=100,'Select 1–100 tests');
+  const clearing=b.action==='test-history-clear';
+  if(clearing)requireValue(b.confirm==='DELETE'&&Number.isSafeInteger(b.expected)&&b.expected>=0,'Confirm deletion and preview first');
+  const rpc=await admin.rpc('learn_clear_test_history',{p_course:id(b.course),p_ids:b.tests.map(id),p_expected:clearing?b.expected:null});
+  if(rpc.error){console.error('Test history error',rpc.error.code,rpc.error.message);const allowed=['Unpublish selected tests before clearing history','An unfinished active exam exists. Finish it before clearing history','Attempt count changed. Preview again','Selected tests do not belong to this course or contain duplicates'];return reply({error:allowed.includes(rpc.error.message)?rpc.error.message:'History operation failed. Check SQL migration and function deployment.'},400);}
+  return reply(rpc.data);
+ }
  if(b.action==='library-batch'){
   requireValue(Array.isArray(b.tests)&&b.tests.length>=1&&b.tests.length<=100,'Select 1–100 tests');
   requireValue(['publish','unpublish','move','copy','share'].includes(b.operation),'Invalid operation');
