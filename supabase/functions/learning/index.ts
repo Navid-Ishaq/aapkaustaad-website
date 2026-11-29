@@ -57,13 +57,13 @@ Deno.serve(async req=>{
  }
  if(b.action==='library'){
   const cid=id(b.course);const p=await access(cid);const sections=checked(await table('sections').select('*').eq('course_id',cid).order('name'));let tests:any[]=[];
-  if(sections.length){let query=table('tests').select('id,section_id,number,name,minutes,max_errors,published').in('section_id',sections.map((s:any)=>s.id)).order('number');if(!teacher)query=query.eq('published',true);tests=checked(await query);}
+  if(sections.length){let query=table('tests').select('id,section_id,number,name,minutes,max_errors,published'+(teacher?',link_group':'')).in('section_id',sections.map((s:any)=>s.id)).order('number');if(!teacher)query=query.eq('published',true);tests=checked(await query);}
   const statuses:any={};if(tests.length){const rows=checked(await table('attempts').select('test_id,passed,finished_at').eq('user_id',user.id).in('test_id',tests.map(t=>t.id)).not('finished_at','is',null).order('finished_at',{ascending:false}).limit(1000));for(const r of rows)if(!(r.test_id in statuses))statuses[r.test_id]=r.passed;}
   return reply({sections,tests,statuses,permissions:{en:p.en,es:p.es}});
  }
  if(b.action==='start'){
   const {t,s,p:allowed}=await test(b.test);const p=languages(t.questions,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
-  const a=checked(await table('attempts').insert({user_id:user.id,test_id:t.id,test_revision:t.revision,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
+  const a=checked(await table('attempts').insert({user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
   return reply({attempt:a,questions:t.questions.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
  }
  if(['answer','finish','review','question','questions-batch','resume'].includes(b.action)){
@@ -234,6 +234,12 @@ Deno.serve(async req=>{
  }
  if(b.action==='admin'){
   const page=Math.max(0,Math.min(10000,Number(b.page)||0));return reply({courses:checked(await table('courses').select('*').order('name')),sections:checked(await table('sections').select('*')),students:checked(await admin.from('chat_profiles').select('id,display_name,active').eq('role','student').order('display_name').range(page*25,page*25+24)),classes:checked(await admin.from('chat_classes').select('id,name,archived').eq('archived',false)),access:checked(await table('access').select('*').range(0,999)),groups:checked(await table('groups').select('*')),settings:checked(await table('settings').select('*').single()),owner:checked(await admin.rpc('chat_owner_id'))===user.id});
+ }
+ if(b.action==='library-batch'){
+  requireValue(Array.isArray(b.tests)&&b.tests.length>=1&&b.tests.length<=100,'Select 1–100 tests');
+  requireValue(['publish','unpublish','move','copy','share'].includes(b.operation),'Invalid operation');
+  const result=checked(await admin.rpc('learn_library_batch',{p_source:id(b.course),p_ids:b.tests.map(id),p_operation:b.operation,p_destination:['move','copy','share'].includes(b.operation)?id(b.destination):null}));
+  return reply(result,result.ok?200:400);
  }
  if(b.action==='course-create')checked(await table('courses').insert({name:text(b.name),code:text(b.code).toUpperCase()}));
  else if(b.action==='course-edit')checked(await table('courses').update({name:text(b.name),active:b.active===true}).eq('id',id(b.course)));
