@@ -37,3 +37,22 @@
 #alnoor-video-studio .studio-quick-button:focus-visible{outline:2px solid #087d76;outline-offset:2px}
 #alnoor-video-studio .studio-tools{padding-right:54px}
 #alnoor-video-studio .studio-stage{padding-right:48px;box-sizing:border-box}
+
+/* R4.12.3: stable promotion banner and recording-safe settings overlay. */
+#alnoor-video-studio .studio-promo-banner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:clamp(100px,12vh,145px);padding:8px;border-radius:10px;margin-bottom:9px;box-shadow:0 3px 10px #15344c20}
+#alnoor-video-studio .studio-promo-banner strong{color:inherit;margin:0;line-height:1.25;font-size:clamp(13px,1.4vw,22px);overflow-wrap:anywhere;max-height:100%;overflow:auto;width:100%}
+#alnoor-video-studio .studio-promo-banner:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#fff3 48%,transparent 70%);animation:studio-shine 3s infinite;pointer-events:none;z-index:-1}
+#alnoor-video-studio .studio-no-shine:after{display:none}
+@keyframes studio-shine{0%{transform:translateX(-120%)}65%,100%{transform:translateX(120%)}}
+#alnoor-video-studio .studio-outro-actions{width:min(100%,1000px);gap:clamp(8px,2vw,26px);flex-wrap:nowrap;margin:clamp(5px,1vh,12px) 0}
+#alnoor-video-studio .studio-outro-actions span{flex:1;min-width:0;white-space:nowrap;box-sizing:border-box;color:white;background:#946817;border:1px solid #ffffff65;border-radius:12px;padding:clamp(10px,2vh,20px) 4px;font-size:calc(clamp(15px,2.5vw,36px)*var(--cta-size,1));animation:studio-cta var(--cta-speed,3s) ease-in-out infinite}
+#alnoor-video-studio .studio-outro-actions span:nth-child(2){background:#235c9c;animation-delay:.5s}#alnoor-video-studio .studio-outro-actions span:nth-child(3){background:#087d76;animation-delay:1s}
+#alnoor-video-studio .studio-gold-actions span{background:#765313;color:#fff1c9}#alnoor-video-studio .studio-no-animation span{animation:none}
+@keyframes studio-cta{0%,100%{box-shadow:0 0 0 #fff0;filter:brightness(1)}50%{box-shadow:0 0 14px #ffffff50;filter:brightness(1.22)}}
+#alnoor-video-studio .studio-settings{position:absolute;z-index:7;top:8px;right:52px;bottom:8px;width:min(520px,calc(100% - 64px));overflow:auto;box-sizing:border-box;background:#f7fafc;color:#15344c;border:1px solid #c5d6e4;border-radius:12px;padding:16px;box-shadow:0 5px 25px #102f4766;font:14px/1.4 system-ui,sans-serif}
+#alnoor-video-studio .studio-settings h2{font-size:20px;margin:0}#alnoor-video-studio .studio-settings h3{font-size:16px;margin:18px 0 8px;border-top:1px solid #d5e1eb;padding-top:12px}
+#alnoor-video-studio .studio-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-weight:600;flex-wrap:wrap}
+#alnoor-video-studio .studio-settings textarea{box-sizing:border-box;width:100%;font:inherit;min-height:54px;resize:vertical}#alnoor-video-studio .studio-settings input,#alnoor-video-studio .studio-settings select{max-width:100%;font:inherit}#alnoor-video-studio .studio-settings input[type=number]{width:90px}#alnoor-video-studio .studio-settings input[type=color]{width:50px;height:34px;padding:2px}#alnoor-video-studio .studio-settings button{font:600 13px system-ui;padding:8px 12px;border-radius:7px;background:#103b59;color:white;border:0;cursor:pointer}#alnoor-video-studio .studio-settings-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){#alnoor-video-studio .studio-promo-banner:after,#alnoor-video-studio .studio-outro-actions span{animation:none!important}}
+#alnoor-video-studio .studio-outro-actions.studio-gold-actions span{background:#765313;color:#fff1c9}
+@media(max-width:480px){#alnoor-video-studio .studio-outro-actions span{font-size:clamp(10px,3vw,15px);white-space:normal}}
