@@ -1,6 +1,6 @@
 import {downloadQuestionJpg, sameVisibleQuestion} from './question-snapshot.js?v=4.9.5';
 import {openExportManager} from './export-manager.js?v=youtube1';
-import {openMcqEditor} from './mcq-editor.js?v=youtube1';
+import {openMcqEditor} from './mcq-editor.js?v=youtube2';
 function validYoutube(value){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname;const id=host==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(host)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:null)):null;return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}}
 const DEFAULT_YOUTUBE='https://www.youtube.com/watch?v=ffoADmjy0dw&t=24s';
 import {coursePicker} from './course-picker.js?v=4.8';
