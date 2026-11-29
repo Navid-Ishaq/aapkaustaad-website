@@ -238,7 +238,15 @@ Deno.serve(async req=>{
  if(b.action==='library-batch'){
   requireValue(Array.isArray(b.tests)&&b.tests.length>=1&&b.tests.length<=100,'Select 1–100 tests');
   requireValue(['publish','unpublish','move','copy','share'].includes(b.operation),'Invalid operation');
-  const result=checked(await admin.rpc('learn_library_batch',{p_source:id(b.course),p_ids:b.tests.map(id),p_operation:b.operation,p_destination:['move','copy','share'].includes(b.operation)?id(b.destination):null}));
+  const rpc=await admin.rpc('learn_library_batch',{p_source:id(b.course),p_ids:b.tests.map(id),p_operation:b.operation,p_destination:['move','copy','share'].includes(b.operation)?id(b.destination):null});
+  if(rpc.error){
+   console.error('Library batch database error',rpc.error.code,rpc.error.message,rpc.error.details);
+   const code=String(rpc.error.code||'UNKNOWN');
+   const hints:Record<string,string>={'PGRST202':'Library database function not available. Check smart-library SQL migration and schema cache.','42883':'Required database function is missing. Check smart-library SQL migration.','42501':'Database permission denied. Check service_role execute grant.','42703':'Database column missing. Check migration and schema.','23502':'A required database field is missing. Administrator must check function and table schema.','23503':'Related database record is missing. Check source and destination.','23505':'Destination already contains a conflicting test.'};
+   return reply({error:(hints[code]||'Library database operation failed. Administrator must check the Learning function logs.')+' (Code: '+code+')'},400);
+  }
+  const result=rpc.data;
+  if(!result||typeof result.ok!=='boolean')return reply({error:'Unexpected library database response. Check the installed SQL function.'},400);
   return reply(result,result.ok?200:400);
  }
  if(b.action==='course-create')checked(await table('courses').insert({name:text(b.name),code:text(b.code).toUpperCase()}));

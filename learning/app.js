@@ -14,7 +14,12 @@ const button=(text,fn,cls)=>{const x=el('button',text,cls);x.onclick=()=>run(fn)
 const add=(p,...xs)=>{p.append(...xs);return p};const check=(text,value,fn)=>{const x=el('input');x.type='checkbox';x.checked=value;x.onchange=()=>run(()=>fn(x.checked));return add(el('label'),x,document.createTextNode(text))};
 const select=(items,value)=>{const x=el('select');for(const [v,n] of items){const o=el('option',n);o.value=v;x.append(o)}x.value=value??items[0]?.[0]??'';return x};
 async function api(action,extra={}){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Sign in required');const r=await fetch(chatConfig.url+'/functions/v1/learning',{method:'POST',headers:{apikey:chatConfig.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error||'Access unavailable');return j}
-async function run(fn){if(busy)return;busy=true;$('status').classList.remove('course-success');$('status').textContent='';try{await fn()}catch(e){$('status').textContent=e.message}finally{busy=false}}
+function learningAlert(message){
+ const d=document.getElementById('learning-alert');
+ d.querySelector('.learning-alert-message').textContent=String(message||'Operation failed.');
+ if(!d.open)d.showModal();
+}
+async function run(fn){if(busy)return;busy=true;$('status').classList.remove('course-success');$('status').textContent='';try{await fn()}catch(e){learningAlert(e.message)}finally{busy=false}}
 function clear(){forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
 // Keep only navigation preferences and the attempt identifier in tab storage.
 const resumeKey='alnoor-learning-resume-v1';
@@ -38,7 +43,7 @@ async function restoreAttempt(saved){
 }
 async function boot(session){
  resumeUser=session.user.id;const saved=readResume();await home();if(account.policy?.suspended_at||saved?.user!==resumeUser||typeof saved.id!=='string')return;
- async function retryRestore(){try{await restoreAttempt(saved)}catch(e){await home();$('status').textContent='Could not restore test: '+e.message;view.prepend(button('Retry previous test',retryRestore));}}
+ async function retryRestore(){try{await restoreAttempt(saved)}catch(e){await home();learningAlert('Could not restore test: '+e.message);view.prepend(button('Retry previous test',retryRestore));}}
  await retryRestore();
 }
 window.addEventListener('pagehide',saveResume);window.addEventListener('scroll',saveResume,{passive:true});
@@ -105,7 +110,7 @@ function mountStudentSearch(root,cid){
   try{const data=await api('student-search',{course:cid,search:studentSearch,page});if(ticket!==generation||panelEpoch!==epoch||!root.isConnected)return;
    adminPage=data.page;note.textContent=data.total+' matching student'+(data.total===1?'':'s');pageLabel.textContent='Page '+(data.page+1)+' / '+Math.max(1,Math.ceil(data.total/25));prev.disabled=data.page===0;next.disabled=(data.page+1)*25>=data.total;
    const table=el('table');table.append(add(el('tr'),...['Student','Master account','Course access','Last activity (selected course)'].map(t=>el('th',t))));
-   for(const s of data.students){const a=data.access.find(x=>x.user_id===s.id);const picker=coursePicker(s,{edge:(_name,{action,...extra})=>api(action,extra),element:el,status:(message,error=false)=>{const n=$('status');n.textContent=message;n.classList.toggle('course-success',!error)}});table.append(add(el('tr'),el('td',s.display_name),el('td',s.active?'Active':'Revoked'),add(el('td'),picker),el('td',a?new Date(a.last_activity).toLocaleDateString():'Group / not assigned')));}
+   for(const s of data.students){const a=data.access.find(x=>x.user_id===s.id);const picker=coursePicker(s,{edge:(_name,{action,...extra})=>api(action,extra),element:el,status:(message,error=false)=>{if(error){learningAlert(message);return;}const n=$('status');n.textContent=message;n.classList.toggle('course-success',true)}});table.append(add(el('tr'),el('td',s.display_name),el('td',s.active?'Active':'Revoked'),add(el('td'),picker),el('td',a?new Date(a.last_activity).toLocaleDateString():'Group / not assigned')));}
    if(data.students.length)results.append(add(el('div',undefined,'scroll'),table));else results.append(el('p','No matching students found.','muted'));
   }catch(e){if(ticket!==generation||panelEpoch!==epoch||!root.isConnected)return;note.textContent=e.message||'Student search failed.';const retry=el('button','Retry');retry.onclick=()=>load(page);results.append(retry);}
  }
