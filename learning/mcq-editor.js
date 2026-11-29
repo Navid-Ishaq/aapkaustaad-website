@@ -1,4 +1,4 @@
-import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=413';
+import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=4131';
 // Admin editor. All reads/writes are authorized by the Learning Edge Function.
 export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){
  if(document.getElementById('mcq-editor'))return;
