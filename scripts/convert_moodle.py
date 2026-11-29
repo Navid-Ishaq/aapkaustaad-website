@@ -13,7 +13,7 @@ def extract(node, preserve_all_text=False):
     soup=BeautifulSoup(node.findtext('text') or '', 'html.parser');imgs=[]
     if preserve_all_text:
         for link in soup.find_all('a'):
-            if link.get_text(strip=True)=='AL-NOOR YouTube Explanation':link.decompose()
+            if link.get_text(strip=True) in ('AL-NOOR YouTube Explanation','AL-NOOR YouTube English','AL-NOOR YouTube Spanish'):link.decompose()
     files={f.get('name'):f.text for f in node.findall('file')}
     for im in soup.find_all('img'):
         src=im.get('src','')
@@ -56,8 +56,8 @@ for q in parse(a.xml).getroot().findall('question'):
     question=dict(es=es,en=en,opts=opts,correct=correct[0],imgs=imgs,refs=refs,feedback_text='\n'.join(feedback))
     soup=BeautifulSoup(q.findtext('generalfeedback/text') or '', 'html.parser')
     for link in soup.find_all('a'):
-        if link.get_text(strip=True)=='AL-NOOR YouTube Explanation' and link.get('href'):
-            question['youtube_url']=link['href'];break
+        field={'AL-NOOR YouTube Explanation':'youtube_url','AL-NOOR YouTube English':'youtube_en','AL-NOOR YouTube Spanish':'youtube_es'}.get(link.get_text(strip=True))
+        if field and link.get('href') and field not in question:question[field]=link['href']
     questions.append(question)
 if not 1<=len(questions)<=300:raise ValueError('Expected 1–300 questions')
 if any(len(q['opts'])>26 for q in questions):raise ValueError('Maximum 26 answer options')

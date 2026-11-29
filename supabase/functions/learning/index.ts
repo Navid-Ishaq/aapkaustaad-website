@@ -34,8 +34,15 @@ Deno.serve(async req=>{
  const images=async(a:string[]=[])=>Promise.all(a.map(async x=>{if(x.startsWith('https://'))return x;const r=checked(await admin.storage.from('alnoor-learning').createSignedUrl(x,3600));return r.signedUrl;}));
  const languages=(qs:any[],p:any)=>({es:!!p.es&&qs.every(q=>!!q.es?.trim()&&q.opts.every((o:any)=>!!o[0]?.trim())),en:!!p.en&&qs.every(q=>!!q.en?.trim()&&q.opts.every((o:any)=>!!o[1]?.trim()))});
  const validYoutube=function(value: string){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname;const id=host==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(host)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:null)):null;return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
- const reference=async(q:any,sign=images)=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:''});
- const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...(showReference?await reference(q,sign):{})});
+ const defaultVideoId='ffoADmjy0dw';
+ const videoId=(value:string)=>{if(!validYoutube(value))return '';const u=new URL(value);return u.hostname==='youtu.be'?u.pathname.slice(1):u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.split('/')[2];};
+ const dedicated=(value:any)=>typeof value==='string'&&validYoutube(value)&&videoId(value)!==defaultVideoId;
+ const videoAvailable=(q:any,l:string)=>!!q[l]?.trim()&&q.opts.every((o:any)=>!!o[l==='es'?0:1]?.trim());
+ const videoFields=(q:any,p:any)=>Object.fromEntries(['en','es'].filter(l=>p[l]).map(l=>['youtube_'+l,dedicated(q['youtube_'+l])?q['youtube_'+l]:'']));
+ const progress=(qs:any[])=>qs.map(q=>({en:videoAvailable(q,'en')?dedicated(q.youtube_en):null,es:videoAvailable(q,'es')?dedicated(q.youtube_es):null}));
+ const sameLesson=(a:any,b:any)=>!!b&&JSON.stringify([a.es,a.en,a.opts,a.correct,a.imgs??[],a.refs??[],a.feedback_text??''])===JSON.stringify([b.es,b.en,b.opts,b.correct,b.imgs??[],b.refs??[],b.feedback_text??'']);
+ const reference=async(q:any,sign=images,p:any={en:true,es:true})=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:'',...videoFields(q,p)});
+ const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...(showReference?await reference(q,sign,p):{})});
  // Batch signing avoids a separate storage request for each image; URLs remain private and expire.
  const batchQuestions=async(qs:any[],p:any,a:any)=>{
   const showReference=!!a.finished_at||a.mode==='practice';
@@ -67,7 +74,7 @@ Deno.serve(async req=>{
   return reply({attempt:a,questions:t.questions.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
  }
  if(['answer','finish','review','question','questions-batch','resume'].includes(b.action)){
-  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const q=saved.questions;const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
+  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const q=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)?{...x,youtube_url:latest.youtube_url??'',youtube_en:latest.youtube_en??'',youtube_es:latest.youtube_es??''}:x;});const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
   if(b.action==='resume'){
    const course=await get('courses',s.course_id);
    return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
@@ -80,7 +87,7 @@ Deno.serve(async req=>{
    requireValue(a.mode==='practice'||!a.deadline||Date.now()<=Date.parse(a.deadline),'Time expired');const i=b.index,v=b.value;requireValue(Number.isInteger(i)&&i>=0&&i<q.length&&Number.isInteger(v)&&v>=0&&v<q[i].opts.length,'Invalid answer');
    requireValue(a.mode!=='practice'||a.answers[i]===undefined,'Practice answer already recorded');
    checked(await table('attempts').update({answers:{...a.answers,[i]:v}}).eq('id',a.id).eq('answers',JSON.stringify(a.answers)).is('finished_at',null).select('id').single());await touch(s.course_id,p);
-   return reply(a.mode==='practice'?{correct:q[i].correct,...await reference(q[i])}:{ok:true});
+   return reply(a.mode==='practice'?{correct:q[i].correct,...await reference(q[i],images,p)}:{ok:true});
   }
   const score=q.filter((x:any,i:number)=>a.answers[i]===x.correct).length;const now=Date.now();const result={score,total:q.length,passed:q.length-score<=saved.max_errors,seconds:Math.max(0,Math.floor((Math.min(now,a.deadline?Date.parse(a.deadline):now)-Date.parse(a.started_at))/1000)),finished_at:new Date(now).toISOString()};
   checked(await table('attempts').update(result).eq('id',a.id).eq('answers',JSON.stringify(a.answers)).is('finished_at',null).select('id').single());return reply({result:{...a,...result},questions:await Promise.all(q.map((x:any)=>clean(x,p,true)))});
@@ -159,14 +166,29 @@ Deno.serve(async req=>{
   checked(await admin.storage.from('alnoor-learning').upload(path,bytes,{contentType:'image/jpeg',upsert:false}));
   return reply({path,url:(await images([path]))[0]});
  }
+ if(b.action==='video-confirm'){
+  const t=await get('tests',b.test),i=b.index,l=b.language;
+  requireValue(Number.isInteger(i)&&i>=0&&i<t.questions.length&&(l==='en'||l==='es'),'Invalid question or language');
+  if(b.revision!==t.revision)return reply({error:'This test was edited elsewhere. Reload before saving.'},409);
+  const current=t.questions[i];requireValue(videoAvailable(current,l),'Question unavailable in this language');
+  requireValue(typeof b.url==='string'&&b.url.length<=2048,'Invalid video URL');const url=b.url.trim();
+  requireValue(!url||dedicated(url),'Use a valid dedicated YouTube URL, not the academy default video');
+  const field='youtube_'+l;if((current[field]??'')===url)return reply({ok:true,revision:t.revision});
+  const qs=t.questions.slice();qs[i]={...current,[field]:url};
+  const updated=await table('tests').update({questions:qs,edited_by:user.id}).eq('id',t.id).eq('revision',b.revision).select('revision').maybeSingle();
+  if(updated.error)throw updated.error;if(!updated.data)return reply({error:'Concurrent edit detected. Reload before saving.'},409);
+  return reply({ok:true,revision:updated.data.revision});
+ }
  if(['editor-load','editor-save','editor-restore'].includes(b.action)){
   const t=await get('tests',b.test);const i=b.index;
   requireValue(Number.isInteger(i)&&i>=0&&i<t.questions.length,'Invalid question');
   const current=t.questions[i];
   if(b.action==='editor-load'){
+   // The toolbar must record the current saved lesson, not a materially different archived question.
+   if(b.attempt!==undefined){const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id&&a.test_id===t.id,'Attempt denied');const revision=a.test_revision??1;if(b.edited!==true&&revision!==(t.revision??1)){const old=checked(await table('test_revisions').select('questions').eq('test_id',t.id).eq('revision',revision).single());if(!old.questions[i]||!sameLesson(old.questions[i],current))return reply({error:'Question content has changed. Open the latest MCQ Editor to create its video.'},409);}}
    const history=checked(await table('test_revisions').select('revision,archived_at').eq('test_id',t.id).order('revision',{ascending:false}).limit(100));
    const s=await get('sections',t.section_id);
-   return reply({test:{id:t.id,name:t.name,course:s.course_id,section:t.section_id,total:t.questions.length,revision:t.revision},question:current,previews:{imgs:await images(current.imgs),refs:await images(current.refs)},history});
+   return reply({test:{id:t.id,name:t.name,course:s.course_id,section:t.section_id,total:t.questions.length,revision:t.revision},question:current,previews:{imgs:await images(current.imgs),refs:await images(current.refs)},history,videoProgress:progress(t.questions)});
   }
   if(b.revision!==t.revision)return reply({error:'This test was edited elsewhere. Reload before saving.'},409);
   let next:any;
@@ -183,7 +205,7 @@ Deno.serve(async req=>{
    requireValue(Number.isInteger(v.correct)&&v.correct>=0&&v.correct<opts.length,'Select correct answer');
    const paths=(list:any,old:string[]=[])=>{requireValue(Array.isArray(list)&&list.length<=Math.max(20,old.length),'Invalid images');return list.map((x:any)=>{requireValue(typeof x==='string'&&(old.includes(x)||(x.startsWith(`editor/${user.id}/`)&&/^[0-9a-f-]{36}\.jpg$/.test(x.split('/').pop()))),'Invalid image path');return x;});};
    const youtube_url=str(v.youtube_url??current.youtube_url??'',2048);requireValue(!youtube_url||validYoutube(youtube_url),'Enter a valid HTTPS YouTube video URL');
-    next={es,en,opts,correct:v.correct,imgs:paths(v.imgs,current.imgs),refs:paths(v.refs,current.refs),feedback_text:str(v.feedback_text??'',20000),...(youtube_url?{youtube_url}:{})};
+    next={es,en,opts,correct:v.correct,imgs:paths(v.imgs,current.imgs),refs:paths(v.refs,current.refs),feedback_text:str(v.feedback_text??'',20000),...(youtube_url?{youtube_url}:{}),...videoFields(current,{en:true,es:true})};
   }
   const qs=t.questions.slice();qs[i]=next;
   const has=languages(qs,{es:true,en:true});requireValue(has.es||has.en,'All questions must share at least one complete language');
