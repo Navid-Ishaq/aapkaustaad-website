@@ -1,0 +1,9 @@
+(()=>{'use strict';const root=document.querySelector('.an-contact .contact-page');if(!root)return;
+const h=root.querySelector('h1');if(h){const hero=document.createElement('header');hero.className='contact-hero';const k=document.createElement('div');k.className='contact-kicker';k.textContent='AL-NOOR · WE ARE HERE TO HELP';const p=document.createElement('p');p.textContent='Course enquiries, academic guidance and student support.';h.before(hero);hero.append(k,h,p);}
+const corrections=[['Use the Google Map below','Use the Google Maps button above'],['el mapa de Google que aparece a continuación','el enlace de Google Maps de arriba'],['نیچے دیا گیا گوگل نقشہ','اوپر دیا گیا گوگل میپس کا لنک']];for(const p of root.querySelectorAll('.contact-language-section p')){for(const [oldText,newText] of corrections){if(p.textContent.includes(oldText))p.textContent=p.textContent.replace(oldText,newText);}}
+const sections=[...root.querySelectorAll('.contact-language-section')];const links=[...root.querySelectorAll('.contact-language-nav a')];
+for(const section of sections){const grid=document.createElement('div');grid.className='contact-grid';let card;for(const node of [...section.children]){if(!card||node.matches('h3')){card=document.createElement('article');card.className='contact-info';grid.append(card);}card.append(node);}section.append(grid);}
+function choose(){const id=location.hash.slice(1);const selected=sections.find(s=>s.id===id)||sections[0];if(!selected)return;sections.forEach(s=>s.hidden=s!==selected);links.forEach(a=>{if(a.hash==='#'+selected.id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});}
+window.addEventListener('hashchange',choose);choose();
+const cta=document.querySelector('.an-contact a[href="inquiry.html"] .detleng-finger')?.closest('a');if(cta){cta.classList.add('contact-cta');cta.textContent='Get Started with AL-NOOR →';}
+})();

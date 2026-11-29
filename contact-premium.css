@@ -1,0 +1,35 @@
+/* Contact page only — 4.9.17 */
+.detleng-content.an-contact{max-width:1280px!important;margin:24px auto 36px;padding:0 20px;box-sizing:border-box}
+.an-contact .contact-page{max-width:none;margin:0}
+.an-contact .contact-hero{background:linear-gradient(120deg,#102f55,#155679 58%,#08645f);padding:clamp(24px,4vw,40px);border-radius:20px;border-bottom:4px solid #eac05d;box-shadow:0 12px 30px #153a5620;margin-bottom:18px}
+.an-contact .contact-hero h1{color:#fff!important;font-size:clamp(32px,4vw,52px)!important;line-height:1.15;margin:6px 0 10px!important}
+.an-contact .contact-hero p{color:#fff!important;margin:0!important;font-size:17px;line-height:1.5}
+.an-contact .contact-kicker{color:#ffda83;font-size:12px;font-weight:800;letter-spacing:.13em}
+.an-contact .contact-language-nav{padding:10px;background:#edf4fa;border:1px solid #d5e2ee;border-radius:12px;margin:0 0 20px}
+.an-contact .contact-language-nav a{background:#fff;border-radius:8px;border-color:#b8cde0;padding:8px 20px;color:#153b64;font-weight:700}
+.an-contact .contact-language-nav a[aria-current=true]{background:#154d70;color:#fff!important}
+.an-contact .contact-options{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0 0 24px}
+.an-contact .contact-person{display:flex;flex-direction:column;align-items:flex-start;padding:25px;border-top:4px solid #155679;border-radius:16px;background:linear-gradient(130deg,#fff,#edf7fa)}
+.an-contact .contact-person:nth-child(2){border-top-color:#08766c;background:linear-gradient(130deg,#fff,#edf8f3)}
+.an-contact .contact-person strong{font-size:clamp(22px,2.4vw,29px);color:#153b64}
+.an-contact .contact-person p{flex:1;color:#344c60!important;font-size:16px!important}
+.an-contact .contact-options a.whatsapp-action{background:linear-gradient(120deg,#08643b,#087d44);box-sizing:border-box;white-space:normal;text-align:center;min-height:46px}
+.an-contact .contact-more{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.an-contact .contact-more a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;color:#fff!important;border:0;background:linear-gradient(120deg,#154579,#2366a0);box-shadow:0 4px 12px #173b6420;font-size:16px}
+.an-contact .contact-more a:nth-child(2){background:linear-gradient(120deg,#085d54,#08766c)}
+.an-contact .contact-more a:nth-child(3){background:linear-gradient(120deg,#80501b,#956122)}
+.an-contact .contact-language-section{margin:0 0 24px!important;padding:0!important;border:0!important;scroll-margin-top:115px}
+.an-contact .contact-language-section[hidden]{display:none!important}
+.an-contact .contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.an-contact .contact-info{min-width:0;border:1px solid #d5e2ee;border-radius:15px;padding:20px;background:#fff;overflow:hidden;box-shadow:0 6px 22px #153a560b}
+.an-contact .contact-info:first-child{grid-column:1/-1}
+.an-contact .contact-info>:is(h2,h3){margin:-20px -20px 16px!important;padding:14px 20px!important;background:linear-gradient(110deg,#153b64,#196a85);color:#fff!important;font-size:23px!important;line-height:1.35;border-bottom:3px solid #eac05d}
+.an-contact .contact-info:nth-child(3n)>h3{background:linear-gradient(110deg,#125b54,#08766c)}
+.an-contact .contact-info:nth-child(3n+1)>h3{background:linear-gradient(110deg,#384678,#505c92)}
+.an-contact .contact-info p,.an-contact .contact-info li{font-size:16px!important;line-height:1.75!important;color:#283f56!important;max-width:none;margin-block:0 12px}
+.an-contact .contact-info ul{padding-inline-start:24px;padding-inline-end:0}
+.an-contact .contact-info :last-child{margin-bottom:0!important}
+.an-contact .contact-cta{display:block!important;background:linear-gradient(120deg,#153b64,#08645f)!important;color:#fff!important;padding:20px!important;border-radius:14px!important;text-align:center;font-size:22px!important;animation:none!important;border-bottom:3px solid #eac05d;text-decoration:none;font-weight:800}
+.an-contact a:focus-visible{outline:3px solid #c78b25;outline-offset:3px}
+@media(max-width:760px){.an-contact .contact-options,.an-contact .contact-more,.an-contact .contact-grid{grid-template-columns:minmax(0,1fr)}.detleng-content.an-contact{padding-inline:14px}.an-contact .contact-options a.whatsapp-action{width:100%}}
+@media(prefers-reduced-motion:reduce){.an-contact *{animation:none!important;transition:none!important}}
