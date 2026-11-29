@@ -33,7 +33,8 @@ Deno.serve(async req=>{
  const test=async(tid:unknown)=>{const t=await get('tests',tid);const s=await get('sections',t.section_id);const p=await access(s.course_id);requireValue(teacher||t.published,'Test unavailable');return {t,s,p};};
  const images=async(a:string[]=[])=>Promise.all(a.map(async x=>{if(x.startsWith('https://'))return x;const r=checked(await admin.storage.from('alnoor-learning').createSignedUrl(x,3600));return r.signedUrl;}));
  const languages=(qs:any[],p:any)=>({es:!!p.es&&qs.every(q=>!!q.es?.trim()&&q.opts.every((o:any)=>!!o[0]?.trim())),en:!!p.en&&qs.every(q=>!!q.en?.trim()&&q.opts.every((o:any)=>!!o[1]?.trim()))});
- const reference=async(q:any,sign=images)=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:''});
+ const validYoutube=function(value: string){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname;const id=host==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(host)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:null)):null;return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
+ const reference=async(q:any,sign=images)=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:''});
  const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...(showReference?await reference(q,sign):{})});
  // Batch signing avoids a separate storage request for each image; URLs remain private and expire.
  const batchQuestions=async(qs:any[],p:any,a:any)=>{
@@ -181,7 +182,8 @@ Deno.serve(async req=>{
    const opts=v.opts.map((o:any)=>{requireValue(Array.isArray(o)&&o.length===2,'Invalid option');const pair=[str(o[0],6000),str(o[1],6000)];requireValue((!es||pair[0])&&(!en||pair[1])&&(es||!pair[0])&&(en||!pair[1]),'Complete every option in each question language');return pair;});
    requireValue(Number.isInteger(v.correct)&&v.correct>=0&&v.correct<opts.length,'Select correct answer');
    const paths=(list:any,old:string[]=[])=>{requireValue(Array.isArray(list)&&list.length<=Math.max(20,old.length),'Invalid images');return list.map((x:any)=>{requireValue(typeof x==='string'&&(old.includes(x)||(x.startsWith(`editor/${user.id}/`)&&/^[0-9a-f-]{36}\.jpg$/.test(x.split('/').pop()))),'Invalid image path');return x;});};
-   next={es,en,opts,correct:v.correct,imgs:paths(v.imgs,current.imgs),refs:paths(v.refs,current.refs),feedback_text:str(v.feedback_text??'',20000)};
+   const youtube_url=str(v.youtube_url??current.youtube_url??'',2048);requireValue(!youtube_url||validYoutube(youtube_url),'Enter a valid HTTPS YouTube video URL');
+    next={es,en,opts,correct:v.correct,imgs:paths(v.imgs,current.imgs),refs:paths(v.refs,current.refs),feedback_text:str(v.feedback_text??'',20000),...(youtube_url?{youtube_url}:{})};
   }
   const qs=t.questions.slice();qs[i]=next;
   const has=languages(qs,{es:true,en:true});requireValue(has.es||has.en,'All questions must share at least one complete language');

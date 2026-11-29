@@ -11,6 +11,9 @@ assert a.number>0
 def extract(node, preserve_all_text=False):
     if node is None:return [],[]
     soup=BeautifulSoup(node.findtext('text') or '', 'html.parser');imgs=[]
+    if preserve_all_text:
+        for link in soup.find_all('a'):
+            if link.get_text(strip=True)=='AL-NOOR YouTube Explanation':link.decompose()
     files={f.get('name'):f.text for f in node.findall('file')}
     for im in soup.find_all('img'):
         src=im.get('src','')
@@ -50,7 +53,12 @@ for q in parse(a.xml).getroot().findall('question'):
         elif fraction!=0:raise ValueError('Partial credit not supported')
     if len(correct)!=1 or len(opts)<2:raise ValueError('Expected exactly one correct option')
     feedback,refs=extract(q.find('generalfeedback'), preserve_all_text=True)
-    questions.append(dict(es=es,en=en,opts=opts,correct=correct[0],imgs=imgs,refs=refs,feedback_text='\n'.join(feedback)))
+    question=dict(es=es,en=en,opts=opts,correct=correct[0],imgs=imgs,refs=refs,feedback_text='\n'.join(feedback))
+    soup=BeautifulSoup(q.findtext('generalfeedback/text') or '', 'html.parser')
+    for link in soup.find_all('a'):
+        if link.get_text(strip=True)=='AL-NOOR YouTube Explanation' and link.get('href'):
+            question['youtube_url']=link['href'];break
+    questions.append(question)
 if not 1<=len(questions)<=300:raise ValueError('Expected 1–300 questions')
 if any(len(q['opts'])>26 for q in questions):raise ValueError('Maximum 26 answer options')
 a.output.parent.mkdir(parents=True,exist_ok=True)
