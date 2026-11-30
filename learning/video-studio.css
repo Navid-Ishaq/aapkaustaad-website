@@ -73,3 +73,57 @@
 
 /* R4.13.1: toolbox shares question status row. */
 .question-toolbox-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;min-width:0}.question-toolbox-header>p{margin:0;min-width:0}.question-toolbox-header>.question-toolbox-toggle{flex:0 0 36px;min-width:0;padding:0;border:0;line-height:1;margin-left:auto}.question-toolbox-header>.question-toolbox-toggle[aria-expanded=true]{background:#087d76}.question-toolbox-body[hidden]{display:none!important}.question-toolbox-header+.question-toolbox-body{margin:0 0 12px}
+
+/* R4.15.3 Clean Recording */
+#alnoor-video-studio .studio-quick {
+ top:8px;right:16px;
+ flex-direction:row;
+ align-items:center;
+ gap:7px;
+}
+#alnoor-video-studio .studio-stage {
+ padding:48px 32px 0;
+}
+#alnoor-video-studio .studio-clean-menu {
+ position:absolute;
+ top:42px;right:0;
+ width:220px;
+ padding:10px;
+ display:grid;
+ gap:7px;
+ border:1px solid #c5d8e6;
+ border-radius:12px;
+ background:#f4f8fb;
+ box-shadow:0 5px 20px #102f4733;
+}
+#alnoor-video-studio .studio-clean-menu button {
+ width:100%;height:auto;
+ min-height:36px;
+ padding:8px 12px;
+ border-radius:7px;
+ background:#103b59;
+ color:white;
+ text-align:left;
+}
+#alnoor-video-studio .studio-clean-arrow {
+ position:absolute;
+ top:50%;
+ transform:translateY(-50%);
+ z-index:5;
+ width:30px;height:44px;
+ min-width:0;padding:0;
+ border:1px solid #b5ccdf;
+ border-radius:9px;
+ background:#edf4f9;
+ color:#103b59;
+ font:bold 30px/1 system-ui;
+ opacity:.4;
+ cursor:pointer;
+}
+#alnoor-video-studio .studio-clean-prev {left:3px}
+#alnoor-video-studio .studio-clean-next {right:3px}
+#alnoor-video-studio .studio-clean-arrow:hover,
+#alnoor-video-studio .studio-clean-arrow:focus-visible {
+ opacity:1;
+ background:#103b59;color:white;
+}

@@ -30,7 +30,7 @@ export function openTeachingStudio(record,lang,explanation){
  const en=lang==='en',tr=(a,b)=>en?a:b,idx=en?1:0;
  const d=el('dialog',undefined,'alnoor-studio');d.id='alnoor-video-studio';d.setAttribute('aria-label',tr('Teaching studio','Estudio docente')+(explanation==='pa'?' · Punjabi':explanation==='ur'?' · Urdu':''));
  const shell=el('div',undefined,'studio-shell'),tools=el('div',undefined,'studio-tools'),stage=el('div',undefined,'studio-stage'),lesson=el('div',undefined,'studio-lesson'),outro=el('div',undefined,'studio-outro');outro.hidden=true;
- let size=26,showAnswer=false,showReference=false,showOutro=false,imageRight=true,screen="Q";
+ let size=26,showAnswer=false,showReference=false,showOutro=false,imageRight=true,screen="Q",cleanMode=false;
  const slider=el('input');slider.type='range';slider.min='14';slider.max='40';slider.value=String(size);slider.setAttribute('aria-label',tr('Font size','Tamaño de letra'));const sizeText=el('span',size+'px');
  function resize(n){size=Math.max(14,Math.min(40,Number(n)));stage.style.setProperty('--studio-font',size+'px');slider.value=String(size);sizeText.textContent=size+'px';}
  slider.oninput=()=>resize(slider.value);
@@ -76,9 +76,44 @@ export function openTeachingStudio(record,lang,explanation){
  const display=quickButton('D',tr('Display / hide controls (D)','Mostrar / ocultar controles (D)'),()=>setToolsHidden(!tools.hidden));
  const answerQuick=quickButton('A',tr('Show / hide answer (A)','Mostrar / ocultar respuesta (A)'),()=>{if(screen==='Q')reveal.click();syncQuick();});
  const outroQuick=quickButton('O',tr('Show outro (O)','Mostrar cierre (O)'),()=>setScreen('O'));
- const questionQuick=quickButton('Q',tr('Show question (Q)','Volver a la pregunta (Q)'),()=>setScreen('Q'));
+ const questionQuick=quickButton('Q','Clean recording (Q)',()=>{
+ cleanMode=true;
+ setMenu(false);
+ toggleSettings(false);
+ setToolsHidden(true);
+ setScreen('Q');
+ if(!document.fullscreenElement&&shell.requestFullscreen)
+ shell.requestFullscreen().catch(()=>{});
+ });
  const settingsQuick=quickButton('S',tr('Banner & outro settings (S)','Ajustes del banner y cierre (S)'),()=>toggleSettings(panel.hidden));
- const fullQuick=quickButton('F','Full screen (F)',()=>full.click());fullQuick.hidden=full.hidden;const middleQuick=quickButton('M','Middle demonstration (M)',()=>setScreen('M'));quick.append(fullQuick,display,answerQuick,questionQuick,middleQuick,outroQuick,settingsQuick);
+ const fullQuick=quickButton('F','Full screen (F)',()=>full.click());fullQuick.hidden=full.hidden;const middleQuick=quickButton('M','Middle demonstration (M)',()=>setScreen('M'));const menu=el('div',undefined,'studio-clean-menu');
+ menu.hidden=true;
+ const menuToggle=quickButton('ⓘ','Studio controls',()=>setMenu(menu.hidden));
+ function setMenu(open){
+ menu.hidden=!open;
+ menuToggle.setAttribute('aria-expanded',String(open));
+ }
+ for(const [b,label] of [[fullQuick,'Full screen'],[display,'Display controls'],[questionQuick,'Clean recording'],[middleQuick,'Middle demonstration'],[outroQuick,'Final outro'],[settingsQuick,'Settings']]){
+ b.textContent=b.textContent+' · '+label;
+ b.addEventListener('click',()=>setMenu(false));
+ menu.append(b);
+ }
+ const menuClose=btn('Close studio',()=>d.close());
+ menu.append(menuClose);
+ const previous=btn('‹',()=>navigate(-1),'studio-clean-arrow studio-clean-prev');
+ const next=btn('›',()=>navigate(1),'studio-clean-arrow studio-clean-next');
+ previous.setAttribute('aria-label','Previous recording screen');
+ next.setAttribute('aria-label','Next recording screen');
+ function navigate(delta){
+ const screens=['Q','M','O'];
+ const target=screens.indexOf(screen)+delta;
+ if(target>=0&&target<screens.length){
+ setMenu(false);setScreen(screens[target]);
+ }
+ }
+ quick.append(answerQuick,menuToggle,menu);
+ shell.append(previous,next);
+ setMenu(false);
  const defaults={outroVersion:2,urlBorder:'#c6a35c',urlShine:true,urlGlow:true,urlSize:100,seconds:3,shine:true,gradient:true,animation:true,speed:3,style:'color',ctaSize:1,headRoman:'Mazeed test questions aur online practice ke liye hamari website par register karein.',headUrdu:'مزید ٹیسٹ کوئسچنز اور آن لائن پریکٹس کے لیے ہماری ویب سائٹ پر رجسٹر کریں۔',slides:[{code:'en',name:'English',text:'Register Today for DGT Driving B Online Tests',color:'#174c86',enabled:true},{code:'ur',name:'Urdu',text:'ڈی جی ٹی ڈرائیونگ بی کے آن لائن ٹیسٹس کے لیے آج ہی رجسٹر کریں۔',color:'#087d76',enabled:true},{code:'es',name:'Spanish',text:'Regístrate hoy para los tests online del permiso B de la DGT',color:'#946817',enabled:true}]};
  const clone=x=>JSON.parse(JSON.stringify(x));const storageKey='alnoor-studio-promotion-v1';let settings=clone(defaults),timer,index=0;
  const valid=x=>x&&Number.isInteger(x.seconds)&&x.seconds>=1&&x.seconds<=120&&Array.isArray(x.slides)&&x.slides.length===3&&x.slides.every((v,i)=>v.code===defaults.slides[i].code&&typeof v.text==='string'&&v.text.length<=200&&(!v.enabled||v.text.trim())&&/^#[0-9a-f]{6}$/i.test(v.color)&&typeof v.enabled==='boolean')&&x.slides.some(v=>v.enabled)&&['headRoman','headUrdu'].every(k=>typeof x[k]==='string'&&x[k].trim()&&x[k].length<=200)&&['shine','gradient','animation'].every(k=>typeof x[k]==='boolean')&&[2,3,5,8].includes(x.speed)&&['color','gold'].includes(x.style)&&[1,1.15,1.3].includes(x.ctaSize);
@@ -88,7 +123,7 @@ export function openTeachingStudio(record,lang,explanation){
  function paint(){urlBox.style.setProperty('--url-border',settings.urlBorder);urlBox.style.setProperty('--url-size',settings.urlSize/100);urlBox.classList.toggle('studio-url-no-shine',!settings.urlShine);urlBox.classList.toggle('studio-url-no-glow',!settings.urlGlow);const active=settings.slides.filter(x=>x.enabled),v=active[index%active.length];bannerText.textContent=v.text;bannerText.lang=v.code;bannerText.dir=v.code==='ur'?'rtl':'ltr';banner.style.background=settings.gradient?'linear-gradient(120deg,'+v.color+','+v.color+'e8)':v.color;const rgb=v.color.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);banner.style.color=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#000':'#fff';banner.classList.toggle('studio-no-shine',!settings.shine);headline.children[0].textContent=settings.headUrdu;headline.children[1].textContent=settings.headRoman;actions.classList.toggle('studio-no-animation',!settings.animation);actions.classList.toggle('studio-gold-actions',settings.style==='gold');actions.style.setProperty('--cta-speed',settings.speed+'s');actions.style.setProperty('--cta-size',settings.ctaSize);fitBanner();}
  function restart(){clearInterval(timer);index=0;paint();timer=setInterval(()=>{if(screen==='Q'&&panel.hidden){index++;paint();}},settings.seconds*1000);}
  const panel=el('section',undefined,'studio-settings');panel.hidden=true;panel.setAttribute('aria-label','Banner & outro settings');
- function toggleSettings(open){panel.hidden=!open;settingsQuick.setAttribute('aria-pressed',String(open));if(open){buildSettings();panel.querySelector('button').focus();}else settingsQuick.focus({preventScroll:true});}
+ function toggleSettings(open){panel.hidden=!open;settingsQuick.setAttribute('aria-pressed',String(open));if(open){buildSettings();panel.querySelector('button').focus();}else menuToggle.focus({preventScroll:true});}
  function buildSettings(){panel.replaceChildren();let draft=clone(settings);const title=add(el('div',undefined,'studio-settings-row'),el('h2','Banner & Outro Settings'),btn('Close',()=>toggleSettings(false)));panel.append(title);
  const field=(label,control)=>{const l=el('label');l.append(el('span',label),control);panel.append(l);return control;};
  const select=(label,values,current)=>{const c=el('select');for(const [v,t] of values){const o=el('option',t);o.value=String(v);c.append(o);}c.value=String(current);return field(label,c);};
@@ -101,12 +136,21 @@ export function openTeachingStudio(record,lang,explanation){
  panel.append(el('h3','Website branding'));const urlBorder=el('input');urlBorder.type='color';urlBorder.value=draft.urlBorder;field('Website border colour',urlBorder);const urlShine=check('Website shining effect',draft.urlShine),urlGlow=check('Website border glow',draft.urlGlow),urlSize=select('Website font size',[[80,'80%'],[90,'90%'],[100,'100%'],[110,'110%'],[120,'120%']],draft.urlSize);panel.append(btn('Restore Default Website Style',()=>{urlBorder.value=defaults.urlBorder;urlShine.checked=defaults.urlShine;urlGlow.checked=defaults.urlGlow;urlSize.value=String(defaults.urlSize);}));
  const status=el('p');status.setAttribute('role','status');panel.append(status,add(el('div',undefined,'studio-settings-row'),btn('Apply & Save',()=>{const next={outroVersion:2,urlBorder:urlBorder.value,urlShine:urlShine.checked,urlGlow:urlGlow.checked,urlSize:Number(urlSize.value),seconds:Number(duration.value==='custom'?custom.value:duration.value),slides:draft.slides.map((v,i)=>({...v,text:slideFields[i].text.value.trim(),color:slideFields[i].color.value,enabled:slideFields[i].enabled.checked})),shine:shine.checked,gradient:gradient.checked,headRoman:roman.value.trim(),headUrdu:urdu.value.trim(),animation:animation.checked,speed:Number(speed.value),style:style.value,ctaSize:Number(ctaSize.value)};if(!valid(next)){status.textContent='Check duration, registration text and enabled language texts.';return;}settings=next;restart();try{localStorage.setItem(storageKey,JSON.stringify(settings));}catch{status.textContent='Applied for this session; browser storage unavailable.';return;}toggleSettings(false);}),btn('Reset All Defaults',()=>{settings=clone(defaults);restart();try{localStorage.setItem(storageKey,JSON.stringify(settings));}catch{}buildSettings();})));}
 
- function syncQuick(){display.setAttribute('aria-pressed',String(!tools.hidden));answerQuick.disabled=screen!=='Q';answerQuick.setAttribute('aria-pressed',String(showAnswer&&!answerQuick.disabled));outroQuick.setAttribute('aria-pressed',String(screen==='O'));questionQuick.setAttribute('aria-pressed',String(screen==='Q'));middleQuick.setAttribute('aria-pressed',String(screen==='M'));}
- function setToolsHidden(hidden){tools.hidden=hidden;shell.classList.toggle('studio-tools-hidden',hidden);syncQuick();if(hidden)display.focus({preventScroll:true});else hide.focus({preventScroll:true});}
+ function syncQuick(){
+ answerQuick.hidden=screen!=='Q';
+ previous.hidden=!cleanMode||screen==='Q';
+ next.hidden=!cleanMode||screen==='O';
+ display.setAttribute('aria-pressed',String(!tools.hidden));answerQuick.disabled=screen!=='Q';answerQuick.setAttribute('aria-pressed',String(showAnswer&&!answerQuick.disabled));outroQuick.setAttribute('aria-pressed',String(screen==='O'));questionQuick.setAttribute('aria-pressed',String(screen==='Q'));middleQuick.setAttribute('aria-pressed',String(screen==='M'));}
+ function setToolsHidden(hidden){tools.hidden=hidden;shell.classList.toggle('studio-tools-hidden',hidden);syncQuick();if(hidden)menuToggle.focus({preventScroll:true});else hide.focus({preventScroll:true});}
  const hide=btn(tr('Hide tools (H)','Ocultar controles (H)'),()=>setToolsHidden(true));
  const close=btn(tr('Close studio','Cerrar estudio'),()=>d.close());
  reveal.addEventListener('click',syncQuick);outroButton.addEventListener('click',syncQuick);
- const handleKey=e=>{const key=e.key.toLowerCase();if(!['h','d','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='d')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
+ const handleKey=e=>{const key=e.key.toLowerCase();
+ if(cleanMode&&panel.hidden&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.target?.matches?.('input,textarea,select,[contenteditable=true]')&&['arrowleft','arrowright'].includes(key)){
+ e.preventDefault();
+ if(!e.repeat)navigate(key==='arrowleft'?-1:1);
+ return;
+ }if(!['h','d','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='d')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
  stage.append(lesson,middle,outro);shell.append(tools,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();return d;
 }
