@@ -127,3 +127,17 @@
  opacity:1;
  background:#103b59;color:white;
 }
+
+
+/* R4.15.4 Premium Outro Headlines */
+#alnoor-video-studio .studio-outro-head > p {
+    font-size:clamp(25px,4.8vh,52px);
+    line-height:1.2;
+    font-weight:800;
+}
+#alnoor-video-studio .studio-outro-head > p:first-child {
+    color:#fff;
+}
+#alnoor-video-studio .studio-outro-head > .studio-urdu {
+    color:#fff;
+}
