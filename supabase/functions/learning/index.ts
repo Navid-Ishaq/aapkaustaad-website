@@ -1,4 +1,5 @@
 import {validateTeaching} from './teaching.js';
+import {makeOrders,applyOrders} from './option-shuffle.js';
 import {madridToday,validDate} from '../_shared/enrollment.ts';
 import {context,checked,requireValue,uuid} from '../_shared/security.ts';
 Deno.serve(async req=>{
@@ -74,11 +75,14 @@ Deno.serve(async req=>{
  }
  if(b.action==='start'){
   const {t,s,p:allowed}=await test(b.test);const p=languages(t.questions,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
-  const a=checked(await table('attempts').insert({user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
-  return reply({attempt:a,questions:t.questions.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
+  const config=checked(await table('settings').select('shuffle_options,shuffle_practice,shuffle_exam').single());
+  const orders=!teacher&&config.shuffle_options&&(b.mode==='practice'?config.shuffle_practice:config.shuffle_exam)?makeOrders(t.questions):null;
+  const presented=applyOrders(t.questions,orders);
+  const a=checked(await table('attempts').insert({option_order:orders,user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
+  return reply({attempt:a,questions:presented.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
  }
  if(['answer','finish','review','question','questions-batch','resume'].includes(b.action)){
-  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const q=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)?{...x,...(a.mode==='practice'?{teaching:latest.teaching}:{}),youtube_url:latest.youtube_url??'',...Object.fromEntries(videoKeys.map(l=>['youtube_'+l,latest['youtube_'+l]??'']))}:x;});const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
+  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const original=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)?{...x,...(a.mode==='practice'?{teaching:latest.teaching}:{}),youtube_url:latest.youtube_url??'',...Object.fromEntries(videoKeys.map(l=>['youtube_'+l,latest['youtube_'+l]??'']))}:x;});const q=applyOrders(original,a.option_order);const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
   if(b.action==='resume'){
    const course=await get('courses',s.course_id);
    return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
@@ -97,6 +101,11 @@ Deno.serve(async req=>{
   checked(await table('attempts').update(result).eq('id',a.id).eq('answers',JSON.stringify(a.answers)).is('finished_at',null).select('id').single());return reply({result:{...a,...result},questions:await Promise.all(q.map((x:any)=>clean(x,p,true)))});
  }
  requireValue(teacher,'Administrator required');
+ if(b.action==='option-shuffle-settings'){
+  requireValue(typeof b.enabled==='boolean'&&typeof b.practice==='boolean'&&typeof b.exam==='boolean','Invalid shuffle settings');
+  checked(await table('settings').update({shuffle_options:b.enabled,shuffle_practice:b.practice,shuffle_exam:b.exam}).eq('id',true).select('id').single());
+  return reply({ok:true});
+ }
  // R4.15 admin-only course templates and versioned teaching content.
  if(b.action==='teaching-template'||b.action==='teaching-template-save'){
   const course=await get('courses',b.course);
