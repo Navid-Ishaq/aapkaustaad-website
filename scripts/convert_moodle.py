@@ -58,6 +58,11 @@ for q in parse(a.xml).getroot().findall('question'):
     for link in soup.find_all('a'):
         field={'AL-NOOR YouTube Explanation':'youtube_url','AL-NOOR YouTube English':'youtube_en','AL-NOOR YouTube Spanish':'youtube_es','AL-NOOR YouTube English Punjabi':'youtube_en_pa','AL-NOOR YouTube Spanish Punjabi':'youtube_es_pa'}.get(link.get_text(strip=True))
         if field and link.get('href') and field not in question:question[field]=link['href']
+    teaching=q.findtext('alnoor_teaching/text')
+    if teaching:
+        content=json.loads(teaching)
+        if content.get('format')!='alnoor-teaching-v1' or any(len(content[k]['options'])!=len(opts) for k in ('roman','urdu')):raise ValueError('Invalid AL-NOOR teaching extension')
+        question['teaching']=content
     questions.append(question)
 if not 1<=len(questions)<=300:raise ValueError('Expected 1–300 questions')
 if any(len(q['opts'])>26 for q in questions):raise ValueError('Maximum 26 answer options')
