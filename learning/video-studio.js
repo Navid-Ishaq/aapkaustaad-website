@@ -19,7 +19,7 @@ const add=(p,...xs)=>{p.append(...xs);return p;};
 export function studentVideoLinks(panel,q,a){
  if(!(a.mode==='practice'||a.result))return;
  const row=el('div',undefined,'video-student-row');
- for(const l of VIDEO_KEYS){if(!a.permissions?.[questionLang(l)]||!a[questionLang(l)]||!available(q,l))continue;const v=videoInfo(q,l);const link=el('a','▶ YouTube '+langLabel(l),'video-language-link video-'+questionLang(l));link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';link.title=v.done?'Watch teacher-confirmed explanation':'Watch available video · dedicated explanation pending';const group=add(el('span',undefined,'video-link-group'),link);if(!v.done)group.append(el('span','Pending','video-pending'));row.append(group);}
+ for(const l of VIDEO_KEYS){if(l.endsWith('_pa')&&a.punjabiVideos!==true)continue;if(!a.permissions?.[questionLang(l)]||!a[questionLang(l)]||!available(q,l))continue;const v=videoInfo(q,l);const link=el('a','▶ YouTube '+langLabel(l),'video-language-link video-'+questionLang(l));link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';link.title=v.done?'Watch teacher-confirmed explanation':'Watch available video · dedicated explanation pending';const group=add(el('span',undefined,'video-link-group'),link);if(!v.done)group.append(el('span','Pending','video-pending'));row.append(group);}
  if(row.childElementCount)panel.append(row);
 }
 export function studioButtons(q,open){const row=el('div',undefined,'video-studio-buttons');for(const l of LANGS)if(available(q,l))row.append(btn('▣ Create '+(l==='en'?'English':'Spanish')+' Video',()=>open(l),'video-create video-'+l));return row;}
