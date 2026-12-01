@@ -36,9 +36,7 @@ Deno.serve(async req=>{
  const images=async(a:string[]=[])=>Promise.all(a.map(async x=>{if(x.startsWith('https://'))return x;const r=checked(await admin.storage.from('alnoor-learning').createSignedUrl(x,3600));return r.signedUrl;}));
  const languages=(qs:any[],p:any)=>({es:!!p.es&&qs.every(q=>!!q.es?.trim()&&q.opts.every((o:any)=>!!o[0]?.trim())),en:!!p.en&&qs.every(q=>!!q.en?.trim()&&q.opts.every((o:any)=>!!o[1]?.trim()))});
  const validYoutube=function(value: string){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname;const id=host==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(host)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:null)):null;return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
- const defaultVideoId='ffoADmjy0dw';
- const videoId=(value:string)=>{if(!validYoutube(value))return '';const u=new URL(value);return u.hostname==='youtu.be'?u.pathname.slice(1):u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.split('/')[2];};
- const dedicated=(value:any)=>typeof value==='string'&&validYoutube(value)&&![defaultVideoId,'VEvhnd09QI4','Am6MuHrGX0E'].includes(videoId(value)??'');
+ const dedicated=(v:unknown)=>{if(typeof v!=='string'||!v.trim()||v.length>2048||/[\u0000-\u0020\u007f]/.test(v.trim()))return false;try{const u=new URL(v.trim());return /^https?:\/\//i.test(v.trim())&&!!u.hostname&&!u.username&&!u.password&&(u.protocol==='https:'||u.protocol==='http:');}catch{return false;}};
  const videoKeys=['en','es','en_pa','es_pa'];
  const questionLang=(l:string)=>l.split('_')[0];
  const videoAvailable=(q:any,l:string)=>!!q[questionLang(l)]?.trim()&&q.opts.every((o:any)=>!!o[questionLang(l)==='es'?0:1]?.trim());
@@ -208,7 +206,7 @@ Deno.serve(async req=>{
   if(b.revision!==t.revision)return reply({error:'This test was edited elsewhere. Reload before saving.'},409);
   const current=t.questions[i];requireValue(videoAvailable(current,l),'Question unavailable in this language');
   requireValue(typeof b.url==='string'&&b.url.length<=2048,'Invalid video URL');const url=b.url.trim();
-  requireValue(!url||dedicated(url),'Use a valid dedicated YouTube URL, not the academy default video');
+  requireValue(!url||dedicated(url),'Enter an HTTP or HTTPS link');
   const field='youtube_'+l;if((current[field]??'')===url)return reply({ok:true,revision:t.revision});
   const qs=t.questions.slice();qs[i]={...current,[field]:url};
   const updated=await table('tests').update({questions:qs,edited_by:user.id}).eq('id',t.id).eq('revision',b.revision).select('revision').maybeSingle();

@@ -11,8 +11,10 @@ export function youtubeId(value){
  try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return '';const h=u.hostname;let id=h==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(h)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:'')):'';return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:'';}catch{return '';}
 }
 export const available=(q,l)=>!!q?.[questionLang(l)]?.trim()&&Array.isArray(q.opts)&&q.opts.every(o=>!!o[questionLang(l)==='es'?0:1]?.trim());
-export const dedicated=v=>typeof v==='string'&&!!youtubeId(v)&&!['ffoADmjy0dw','VEvhnd09QI4','Am6MuHrGX0E'].includes(youtubeId(v));
-export function videoInfo(q,l){const raw=q?.['youtube_'+l];return {done:dedicated(raw),url:dedicated(raw)?raw:l.endsWith('_pa')?PUNJABI_VIDEO:dedicated(q?.youtube_url)?q.youtube_url:DEFAULT_VIDEO};}
+// Explicit language-specific links count as published; legacy fallback selection remains unchanged.
+export const dedicated=v=>{if(typeof v!=='string'||!v.trim()||v.length>2048||/[\u0000-\u0020\u007f]/.test(v.trim()))return false;try{const u=new URL(v.trim());return /^https?:\/\//i.test(v.trim())&&!!u.hostname&&!u.username&&!u.password&&(u.protocol==='https:'||u.protocol==='http:');}catch{return false;}};
+const legacyFallback=v=>typeof v==='string'&&!!youtubeId(v)&&!['ffoADmjy0dw','VEvhnd09QI4','Am6MuHrGX0E'].includes(youtubeId(v));
+export function videoInfo(q,l){const raw=q?.['youtube_'+l];return {done:dedicated(raw),url:dedicated(raw)?raw:l.endsWith('_pa')?PUNJABI_VIDEO:legacyFallback(q?.youtube_url)?q.youtube_url:DEFAULT_VIDEO};}
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
 const btn=(s,fn,cls)=>{const b=el('button',s,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const add=(p,...xs)=>{p.append(...xs);return p;};
