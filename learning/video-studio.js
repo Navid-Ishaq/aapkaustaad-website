@@ -1,3 +1,4 @@
+import {mountTeachingModes} from './teaching-modes.js?v=4180';
 import {renderTeaching} from './smart-teaching.js?v=4152';
 import {medicineDemo} from './medicine-demo.js?v=4152';
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
@@ -26,7 +27,7 @@ export function studentVideoLinks(panel,q,a){
 }
 export function studioButtons(q,open){const row=el('div',undefined,'video-studio-buttons');for(const l of LANGS)if(available(q,l))row.append(btn('▣ Create '+(l==='en'?'English':'Español')+' / Urdu Video',()=>open(l),'video-create video-'+l));return row;}
 export function questionToolbox(panel,tools,header){if(!tools.childElementCount)return;const toggle=btn('ⓘ',()=>{tools.hidden=!tools.hidden;toggle.setAttribute('aria-expanded',String(!tools.hidden));},'question-toolbox-toggle');toggle.title='Question toolbox';toggle.setAttribute('aria-label','Question toolbox');toggle.setAttribute('aria-expanded','false');tools.id=panel.id+'-toolbox';toggle.setAttribute('aria-controls',tools.id);tools.hidden=true;header.append(toggle);panel.append(tools);}
-export function openTeachingStudio(record,lang,explanation){
+export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={}){
  const q=record.question;if(!LANGS.includes(lang)||!available(q,lang))throw Error('This question is not available in the selected language.');
  if(document.getElementById('alnoor-video-studio'))return;
  const en=lang==='en',tr=(a,b)=>en?a:b,idx=en?1:0;
@@ -40,7 +41,7 @@ export function openTeachingStudio(record,lang,explanation){
  const siteWordmark=()=>{const a=el('a',undefined,'studio-wordmark');a.href='https://www.aapkaustaad.com';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','www.aapkaustaad.com');for(const [s,c] of [['www.','domain'],['A','initial aap'],['ap','aap'],['K','initial ka'],['a','ka'],['U','initial ustaad'],['staad','ustaad'],['.com','domain']])a.append(el('span',s,c));return a;};
  const bannerText=el('strong'),banner=add(el('div',undefined,'studio-promo-banner'),bannerText);const urlBox=add(el('div',undefined,'studio-question-address'),siteWordmark());const brand=add(el('div',undefined,'studio-promotion'),urlBox,banner);
  const grid=el('div',undefined,'studio-question-grid'),main=el('div',undefined,'studio-main'),pics=el('div',undefined,'studio-images');
- main.append(el('h1',q[lang],'studio-question'));
+ const studioQuestion=el('h1',q[lang],'studio-question');main.append(studioQuestion);
  const answers=el('div',undefined,'studio-options');q.opts.forEach((o,i)=>answers.append(add(el('div',undefined,'studio-option'),el('strong',String.fromCharCode(65+i)+'.'),el('span',o[idx]),el('span','✓','studio-tick'))));main.append(answers);
  for(const src of record.previews?.imgs||[]){const im=el('img');im.src=src;im.alt=tr('Question image','Imagen de la pregunta');pics.append(im);}
  const reference=el('section',undefined,'studio-reference');reference.hidden=true;reference.append(el('h2',tr('Reference','Referencia')));
@@ -51,6 +52,12 @@ export function openTeachingStudio(record,lang,explanation){
  const hasImages=!!record.previews?.imgs?.length;if(hasImages)pics.prepend(brand);else main.prepend(brand);
  grid.append(main);if(pics.childElementCount)grid.append(pics);grid.classList.toggle('studio-side',imageRight&&pics.childElementCount>0);
  lesson.append(grid,reference);
+ grid.classList.add('tev-normal');
+ const studioTevControls=el('div',undefined,'tev-studio-controls');
+ const studioTevAlternate=el('div',undefined,'tev-alternate');studioTevAlternate.hidden=true;lesson.append(studioTevAlternate);
+ const tev=mountTeachingModes({q,controls:studioTevControls,question:studioQuestion,options:[...answers.children],normal:grid,alternate:studioTevAlternate,buttonClass:'studio-quick-button',onMode:mode=>{reference.hidden=mode==='E'||mode==='V'||!showReference;}});
+ studioTevControls.hidden=!tev;
+
  const reveal=btn(tr('Reveal answer','Mostrar respuesta'),()=>{showAnswer=!showAnswer;[...answers.children].forEach((node,i)=>node.classList.toggle('studio-correct',showAnswer&&i===q.correct));reveal.textContent=showAnswer?tr('Hide answer','Ocultar respuesta'):tr('Reveal answer','Mostrar respuesta');});
  const position=btn(tr('Image: right','Imagen: derecha'),()=>{imageRight=!imageRight;grid.classList.toggle('studio-side',imageRight&&pics.childElementCount>0);position.textContent=imageRight?tr('Image: right','Imagen: derecha'):tr('Image: below','Imagen: debajo');});if(!record.previews?.imgs?.length)position.hidden=true;
  const ur=(tag,text,cls)=>{const x=el(tag,text,cls);x.lang='ur';x.dir='rtl';return x;};
@@ -73,14 +80,14 @@ export function openTeachingStudio(record,lang,explanation){
  const demoRef=renderTeaching(demo,{showAnswer:true,externalHeader:demoButtons,onToggle:active=>{demoGrid.hidden=!!active;stage.scrollTop=0;}});
  const info=btn('ⓘ',()=>{demoVideos.hidden=!demoVideos.hidden;info.setAttribute('aria-expanded',String(!demoVideos.hidden));},'smart-circle');info.title='Video explanations';info.setAttribute('aria-label',info.title);info.setAttribute('aria-expanded','false');demoButtons.append(info);
  middle.append(demoHeader,demoVideos,demoGrid,demoRef,add(el('div',undefined,'studio-outro-address'),siteWordmark()));
- function setScreen(next){screen=next;showOutro=next==='O';lesson.hidden=next!=='Q';outro.hidden=next!=='O';middle.hidden=next!=='M';if(next==='M'){demoVideos.hidden=true;info.setAttribute('aria-expanded','false');for(const b of demoButtons.querySelectorAll('[aria-pressed=true]'))b.click();}outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;syncQuick();}
+ function setScreen(next){if(next!=='Q')tev?.setMode('');studioTevControls.hidden=next!=='Q'||!tev;screen=next;showOutro=next==='O';lesson.hidden=next!=='Q';outro.hidden=next!=='O';middle.hidden=next!=='M';if(next==='M'){demoVideos.hidden=true;info.setAttribute('aria-expanded','false');for(const b of demoButtons.querySelectorAll('[aria-pressed=true]'))b.click();}outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;syncQuick();}
  const outroButton=btn(tr('Show outro','Mostrar cierre'),()=>setScreen(showOutro?'Q':'O'));
  const full=btn(tr('Full screen','Pantalla completa'),async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen();}catch{/* viewport-sized dialog remains usable */}});
  if(!shell.requestFullscreen)full.hidden=true;
  const quick=el('div',undefined,'studio-quick');quick.setAttribute('role','group');quick.setAttribute('aria-label',tr('Recording shortcuts','Atajos de grabación'));
  const quickButton=(letter,label,fn)=>{const x=btn(letter,fn,'studio-quick-button');x.title=label;x.setAttribute('aria-label',label);x.setAttribute('aria-keyshortcuts',letter);return x;};
  const display=quickButton('D',tr('Display / hide controls (D)','Mostrar / ocultar controles (D)'),()=>setToolsHidden(!tools.hidden));
- const answerQuick=quickButton('A',tr('Show / hide answer (A)','Mostrar / ocultar respuesta (A)'),()=>{if(screen==='Q')reveal.click();syncQuick();});
+ const answerQuick=quickButton('A',tr('Show / hide answer (A)','Mostrar / ocultar respuesta (A)'),()=>{if(screen==='Q'){if(tev?.mode==='E'||tev?.mode==='V')tev.setMode('');reveal.click();}syncQuick();});
  const outroQuick=quickButton('O',tr('Show outro (O)','Mostrar cierre (O)'),()=>setScreen('O'));
  const questionQuick=quickButton('Q','Clean recording (Q)',()=>{
  cleanMode=true;
@@ -168,5 +175,5 @@ const handleKey=e=>{const key=e.key.toLowerCase();
  return;
  }if(!['h','d','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='d')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
- stage.append(lesson,middle,outro);shell.append(tools,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();return d;
+ stage.append(lesson,middle,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
 }

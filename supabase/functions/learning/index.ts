@@ -74,7 +74,7 @@ Deno.serve(async req=>{
  if(b.action==='start'){
   const {t,s,p:allowed}=await test(b.test);const p=languages(t.questions,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
   const config=checked(await table('settings').select('shuffle_options,shuffle_practice,shuffle_exam,shuffle_teacher').single());
-  const orders=(!teacher||config.shuffle_teacher)&&config.shuffle_options&&(b.mode==='practice'?config.shuffle_practice:config.shuffle_exam)?makeOrders(t.questions):null;
+  const orders=b.mode==='exam'&&(!teacher||config.shuffle_teacher)&&config.shuffle_options&&config.shuffle_exam?makeOrders(t.questions):null;
   const presented=applyOrders(t.questions,orders);
   const a=checked(await table('attempts').insert({option_order:orders,user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
   return reply({attempt:a,shuffled:orders!==null,questions:presented.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
@@ -101,7 +101,7 @@ Deno.serve(async req=>{
  requireValue(teacher,'Administrator required');
  if(b.action==='option-shuffle-settings'){
   requireValue(typeof b.enabled==='boolean'&&typeof b.practice==='boolean'&&typeof b.exam==='boolean'&&(b.teacher===undefined||typeof b.teacher==='boolean'),'Invalid shuffle settings');
-  checked(await table('settings').update({shuffle_options:b.enabled,shuffle_practice:b.practice,shuffle_exam:b.exam,...(b.teacher===undefined?{}:{shuffle_teacher:b.teacher})}).eq('id',true).select('id').single());
+  checked(await table('settings').update({shuffle_options:b.enabled,shuffle_practice:false,shuffle_exam:b.exam,...(b.teacher===undefined?{}:{shuffle_teacher:b.teacher})}).eq('id',true).select('id').single());
   return reply({ok:true});
  }
  // R4.15 admin-only course templates and versioned teaching content.

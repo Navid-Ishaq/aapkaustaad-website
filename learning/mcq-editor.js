@@ -1,5 +1,5 @@
 import {openAskAI,openDescription,renderTeaching} from './smart-teaching.js?v=4152';
-import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=4174';
+import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=4180';
 // Admin editor. All reads/writes are authorized by the Learning Edge Function.
 export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){
  if(document.getElementById('mcq-editor'))return;
@@ -50,7 +50,7 @@ export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){
    const okay=btn('Save',()=>work(async()=>{if(!dedicated(input.value.trim())){tell('Enter an HTTP or HTTPS link.',true);return;}await confirmVideo(l,input.value.trim());}),'primary');
    const openLink=btn('Open Link',()=>{const u=input.value.trim();if(dedicated(u))window.open(u,'_blank','noopener,noreferrer');});const refresh=()=>{videoInputs[l]=input.value;okay.disabled=!dedicated(input.value.trim());openLink.disabled=okay.disabled;};input.oninput=refresh;refresh();
    const heading=add(el('div',undefined,'video-edit-label'),el('span',langLabel(l)+' Video · '),el('span',info.done?'✓ Video Published':'Pending',info.done?'video-complete':'video-pending'));
-   const open=btn('Create '+langLabel(l)+' Video',()=>{if(dirty){tell('Save question changes first to record the latest version.',true);return;}openTeachingStudio(record,questionLang(l),l.endsWith('_pa')?'pa':'ur');},'video-create video-'+questionLang(l));
+   const open=btn('Create '+langLabel(l)+' Video',()=>{if(dirty){tell('Save question changes first to record the latest version.',true);return;}openTeachingStudio(record,questionLang(l),l.endsWith('_pa')?'pa':'ur',{cleanOnOpen:true});},'video-create video-'+questionLang(l));
    area.append(heading,add(el('div',undefined,'video-edit-row'),input,okay,openLink,btn('Reset',()=>work(()=>confirmVideo(l,'')))),open);
   }
   area.append(videoRegister(),btn('Save question changes',saveQuestion,'primary'));return area;
