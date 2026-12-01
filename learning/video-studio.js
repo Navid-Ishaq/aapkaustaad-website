@@ -55,8 +55,8 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  grid.classList.add('tev-normal');
  const studioTevControls=el('div',undefined,'tev-studio-controls');
  const studioTevAlternate=el('div',undefined,'tev-alternate');studioTevAlternate.hidden=true;lesson.append(studioTevAlternate);
- const tev=mountTeachingModes({q,controls:studioTevControls,question:studioQuestion,options:[...answers.children],normal:grid,alternate:studioTevAlternate,buttonClass:'studio-quick-button',onMode:mode=>{reference.hidden=mode==='E'||mode==='V'||!showReference;}});
- studioTevControls.hidden=!tev;
+ const tev=mountTeachingModes({q,controls:studioTevControls,question:studioQuestion,options:[...answers.children],normal:grid,alternate:studioTevAlternate,buttonClass:'studio-quick-button',onMode:mode=>{const alternateMode=mode==='E'||mode==='V';reference.hidden=alternateMode||!showReference;if(alternateMode)studioTevAlternate.prepend(brand);else (hasImages?pics:main).prepend(brand);stage.scrollTop=0;}});
+ studioTevControls.hidden=false;
 
  const reveal=btn(tr('Reveal answer','Mostrar respuesta'),()=>{showAnswer=!showAnswer;[...answers.children].forEach((node,i)=>node.classList.toggle('studio-correct',showAnswer&&i===q.correct));reveal.textContent=showAnswer?tr('Hide answer','Ocultar respuesta'):tr('Reveal answer','Mostrar respuesta');});
  const position=btn(tr('Image: right','Imagen: derecha'),()=>{imageRight=!imageRight;grid.classList.toggle('studio-side',imageRight&&pics.childElementCount>0);position.textContent=imageRight?tr('Image: right','Imagen: derecha'):tr('Image: below','Imagen: debajo');});if(!record.previews?.imgs?.length)position.hidden=true;
@@ -80,7 +80,7 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  const demoRef=renderTeaching(demo,{showAnswer:true,externalHeader:demoButtons,onToggle:active=>{demoGrid.hidden=!!active;stage.scrollTop=0;}});
  const info=btn('ⓘ',()=>{demoVideos.hidden=!demoVideos.hidden;info.setAttribute('aria-expanded',String(!demoVideos.hidden));},'smart-circle');info.title='Video explanations';info.setAttribute('aria-label',info.title);info.setAttribute('aria-expanded','false');demoButtons.append(info);
  middle.append(demoHeader,demoVideos,demoGrid,demoRef,add(el('div',undefined,'studio-outro-address'),siteWordmark()));
- function setScreen(next){if(next!=='Q')tev?.setMode('');studioTevControls.hidden=next!=='Q'||!tev;screen=next;showOutro=next==='O';lesson.hidden=next!=='Q';outro.hidden=next!=='O';middle.hidden=next!=='M';if(next==='M'){demoVideos.hidden=true;info.setAttribute('aria-expanded','false');for(const b of demoButtons.querySelectorAll('[aria-pressed=true]'))b.click();}outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;syncQuick();}
+ function setScreen(next){if(next!=='Q')tev?.setMode('');studioTevControls.hidden=next!=='Q';screen=next;showOutro=next==='O';lesson.hidden=next!=='Q';outro.hidden=next!=='O';middle.hidden=next!=='M';if(next==='M'){demoVideos.hidden=true;info.setAttribute('aria-expanded','false');for(const b of demoButtons.querySelectorAll('[aria-pressed=true]'))b.click();}outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;syncQuick();}
  const outroButton=btn(tr('Show outro','Mostrar cierre'),()=>setScreen(showOutro?'Q':'O'));
  const full=btn(tr('Full screen','Pantalla completa'),async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen();}catch{/* viewport-sized dialog remains usable */}});
  if(!shell.requestFullscreen)full.hidden=true;
@@ -124,7 +124,9 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  setMenu(false);setScreen(screens[target]);
  }
  }
- quick.append(answerQuick,menuToggle,menu);
+ const translationQuick=studioTevControls.querySelector('button');
+ if(translationQuick)translationQuick.after(answerQuick);else studioTevControls.append(answerQuick);
+ quick.append(menuToggle,menu);
  shell.append(previous,next);
  setMenu(false);
  const defaults={outroVersion:3,urlBorder:'#c6a35c',urlShine:true,urlGlow:true,urlSize:100,seconds:3,shine:true,gradient:true,animation:true,speed:3,style:'color',ctaSize:1,headRoman:'Want More Practice Tests?',headEnglish2:'Register Now on Our Website',headUrdu:'مزید ٹیسٹ کے لیے ہماری ویب سائٹ پر رجسٹر کریں۔',slides:[{code:'en',name:'English',text:'Register Today for DGT Driving B Online Tests',color:'#174c86',enabled:true},{code:'ur',name:'Urdu',text:'ڈی جی ٹی ڈرائیونگ بی کے آن لائن ٹیسٹس کے لیے آج ہی رجسٹر کریں۔',color:'#087d76',enabled:true},{code:'es',name:'Spanish',text:'Regístrate hoy para los tests online del permiso B de la DGT',color:'#946817',enabled:true}]};
