@@ -1,0 +1,44 @@
+/* R4.18.2: presentation only; never applied outside teacher practice. */
+body.alnoor-live-class{background:#fff}
+body.alnoor-live-class>header,body.alnoor-live-class>main>#nav{display:none!important}
+body.alnoor-live-class>main{max-width:none;padding:0 40px 24px;margin:0 auto}
+#view.live-class-view{padding-bottom:0}
+.live-class-view>.test-fixed-actions{display:none!important}
+.live-class-view>.live-class-toolbar{margin:8px 0;padding:8px;background:#edf6fb;border-radius:10px}
+.live-class-view .live-class-top{position:sticky;top:0;z-index:90;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:12px 0;background:#fff;border-bottom:1px solid #dce5ed}
+.live-class-view .live-class-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.live-class-view .live-class-right{justify-content:flex-end}
+.live-class-view .live-class-languages{justify-content:center}
+.live-class-view .live-class-top button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;min-width:0;margin:0;padding:0;border:1px solid #c5d5df;border-radius:50%;background:#10354d;color:#fff;font:bold 15px system-ui;line-height:1;box-shadow:0 2px 5px #102d4317}
+.live-class-view .live-class-left button{background:#087d76}
+.live-class-view .live-class-left button[aria-pressed=false]{background:#087d76;box-shadow:none}
+.live-class-view .live-class-left button[aria-pressed=true]{outline:2px solid #087d76;outline-offset:2px;background:#075e54}
+.live-class-view .live-class-languages button{background:#245f9e}
+.live-class-view .live-class-languages button[aria-pressed=false]{background:#e2eaf3;color:#245f9e}
+.live-class-view .live-class-right .live-display{background:#92691e}
+.live-class-view .live-class-right .live-display[aria-pressed=true]{outline:2px solid #92691e;outline-offset:2px}
+.live-class-view .live-class-top button:disabled{opacity:.42}
+.live-class-view .live-class-top button:focus-visible{outline:2px solid #10354d;outline-offset:3px}
+.live-class-view .layout>.panel.live-class-nav[hidden]{display:none!important}
+.live-class-view .layout.live-nav-hidden{display:block}
+.live-class-view .question-panel{border:0;padding:8px 0;margin:0;background:#fff}
+.live-class-view .question-panel>.question-toolbox-header{margin-top:10px}
+.live-class-view .question-panel .question{margin:12px 0}
+.live-class-view .question-panel .option{background:#f3f7fa;border-color:#d5e0e7;font-weight:400}
+.live-class-view .question-panel .option.correct{background:#e0f2e8;color:#21643e;border-color:#8ec4a4}
+.live-class-view .question-panel .option.correct .en{color:#21643e}
+.live-class-view .question-panel .option.answered{background:#e0edf9}
+.live-class-view .picture img{max-height:65vh}
+.live-class-view .tev-pair{background:none;border:0;padding:0;font-size:.92em;line-height:1.55}
+.live-class-view .question-panel .question+.tev-pair{font-size:calc(var(--learning-font)*.92)}
+.live-class-view .tev-pair .tev-roman{border:0;padding:0;margin:.12em 0}
+.live-class-view .tev-view{font-size:var(--learning-font);border:0;background:none;padding:0}
+.live-class-view .tev-view .tev-heading{background:none;color:#15344c;border:0;border-bottom:2px solid #c6a35c;border-radius:0;padding:.3em 0 .5em}
+.live-class-view .tev-view .tev-heading h2{color:#075e54;font-size:1.15em}
+.live-class-view .tev-view .tev-heading h3{color:#174f86;font-size:1em}
+.live-class-view .tev-explanation{background:none;border:0;border-radius:0;padding:.25em 0;margin:.4em 0;color:#075e54}
+.live-class-view .tev-explanation.tev-roman{background:none;border:0;color:#174f86}
+.live-class-view .tev-table{font-size:.85em}
+.live-class-view .live-class-arrow{position:fixed;top:50%;transform:translateY(-50%);z-index:85;display:flex;align-items:center;justify-content:center;width:30px;height:56px;padding:0;background:#f3f7fa;color:#10354d;border:1px solid #dce5ed;border-radius:9px;font:30px system-ui;box-shadow:0 2px 8px #102d4310}
+.live-class-view .live-prev{left:5px}.live-class-view .live-next{right:5px}
+@media(max-width:850px){.live-class-view .live-class-top{grid-template-columns:1fr auto;gap:8px}.live-class-view .live-class-right{grid-column:1/-1;justify-content:flex-end}.live-class-view .live-class-top button{width:32px;height:32px;flex-basis:32px}body.alnoor-live-class>main{padding:0 32px 16px}.live-class-view .live-class-arrow{width:25px}}

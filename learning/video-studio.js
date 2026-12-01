@@ -1,4 +1,4 @@
-import {mountTeachingModes} from './teaching-modes.js?v=4180';
+import {mountTeachingModes} from './teaching-modes.js?v=4182';
 import {renderTeaching} from './smart-teaching.js?v=4152';
 import {medicineDemo} from './medicine-demo.js?v=4152';
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
@@ -86,7 +86,7 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  if(!shell.requestFullscreen)full.hidden=true;
  const quick=el('div',undefined,'studio-quick');quick.setAttribute('role','group');quick.setAttribute('aria-label',tr('Recording shortcuts','Atajos de grabación'));
  const quickButton=(letter,label,fn)=>{const x=btn(letter,fn,'studio-quick-button');x.title=label;x.setAttribute('aria-label',label);x.setAttribute('aria-keyshortcuts',letter);return x;};
- const display=quickButton('D',tr('Display / hide controls (D)','Mostrar / ocultar controles (D)'),()=>setToolsHidden(!tools.hidden));
+ const display=quickButton('C',tr('Show / hide controls (C)','Mostrar / ocultar controles (C)'),()=>setToolsHidden(!tools.hidden));
  const answerQuick=quickButton('A',tr('Show / hide answer (A)','Mostrar / ocultar respuesta (A)'),()=>{if(screen==='Q'){if(tev?.mode==='E'||tev?.mode==='V')tev.setMode('');reveal.click();}syncQuick();});
  const outroQuick=quickButton('O',tr('Show outro (O)','Mostrar cierre (O)'),()=>setScreen('O'));
  const questionQuick=quickButton('Q','Clean recording (Q)',()=>{
@@ -106,7 +106,7 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  menu.hidden=!open;
  menuToggle.setAttribute('aria-expanded',String(open));
  }
- for(const [b,label] of [[fullQuick,'Full screen'],[display,'Display controls'],[questionQuick,'Clean recording'],[middleQuick,'Middle demonstration'],[outroQuick,'Final outro'],[settingsQuick,'Settings']]){
+ for(const [b,label] of [[fullQuick,'Full screen'],[display,'Controls'],[questionQuick,'Clean recording'],[middleQuick,'Middle demonstration'],[outroQuick,'Final outro'],[settingsQuick,'Settings']]){
  b.textContent=b.textContent+' · '+label;
  b.addEventListener('click',()=>setMenu(false));
  menu.append(b);
@@ -175,7 +175,7 @@ const handleKey=e=>{const key=e.key.toLowerCase();
  e.preventDefault();
  if(!e.repeat)navigate(key==='arrowleft'?-1:1);
  return;
- }if(!['h','d','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='d')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
+ }if(!['h','c','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='c')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
  stage.append(lesson,middle,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
 }

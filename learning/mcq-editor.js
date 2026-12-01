@@ -1,5 +1,5 @@
 import {openAskAI,openDescription,renderTeaching} from './smart-teaching.js?v=4152';
-import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=4181';
+import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=4182';
 // Admin editor. All reads/writes are authorized by the Learning Edge Function.
 export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){
  if(document.getElementById('mcq-editor'))return;
