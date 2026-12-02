@@ -1,4 +1,4 @@
-import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=41851';
+import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=41852';
 import {mayTeach,correctIndex,buildClassChrome} from './live-class.js?v=4185';
 import {openAskAI,openDescription,openTeachingReference} from './smart-teaching.js?v=4173';
 import {mountRoadmap} from './visual-roadmap.js?v=414';
@@ -7,8 +7,8 @@ let pendingCourseCode=null;
 import {mountLibraryTools} from './library-tools.js?v=delete1';
 import {downloadQuestionJpg, sameVisibleQuestion} from './question-snapshot.js?v=4.9.5';
 import {openExportManager} from './export-manager.js?v=415';
-import {openMcqEditor} from './mcq-editor.js?v=41851';
-import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=41851';
+import {openMcqEditor} from './mcq-editor.js?v=41852';
+import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=41852';
 import {coursePicker} from './course-picker.js?v=4.8';
 import {chatConfig} from '../student-chat-config.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';

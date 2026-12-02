@@ -22,3 +22,17 @@ dialog.alnoor-word-flashcards[open]{display:flex;flex-direction:column;align-ite
 /* R4.18.5.1: adjacent bottom navigation, equal touch targets. */
 .alnoor-word-flashcards .word-flash-navigation{display:flex;justify-content:center;align-items:center;gap:12px;width:min(100%,360px);flex:none;direction:ltr}
 .alnoor-word-flashcards .word-flash-navigation .word-flash-arrow{width:auto;flex:1;min-height:48px;touch-action:manipulation}
+
+/* R4.18.5.2: interactive flip, scoped to vocabulary modal. */
+.alnoor-word-flashcards .word-flash-languages{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;flex:none}
+.alnoor-word-flashcards .word-flash-languages[hidden]{display:none}
+.alnoor-word-flashcards .word-flash-languages button[aria-pressed=true]{background:#087e79;color:#fff;border-color:#087e79}
+.alnoor-word-flashcards .word-flash-card{display:flex;flex:1;align-items:stretch;width:100%;padding:0;border:1px solid #cbd9e4;border-radius:20px;background:#fff;perspective:1200px;touch-action:manipulation;min-height:220px;white-space:normal}
+.alnoor-word-flashcards .word-flash-inner{display:grid;grid-template-columns:minmax(0,1fr);width:100%;transform-style:preserve-3d;transition:transform .42s ease;}
+.alnoor-word-flashcards .word-flash-card.is-flipped .word-flash-inner{transform:rotateY(180deg)}
+.alnoor-word-flashcards .word-flash-card.word-flash-reset .word-flash-inner{transition:none}
+.alnoor-word-flashcards .word-flash-face{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(12px,3vh,32px);padding:clamp(12px,3vw,30px);border-radius:19px;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0;background:#fff}
+.alnoor-word-flashcards .word-flash-back{transform:rotateY(180deg);background:#edf7f3}
+.alnoor-word-flashcards .word-flash-entry>span{display:block}
+.alnoor-word-flashcards .word-flash-hint{font:500 14px system-ui;color:#526980}
+@media(prefers-reduced-motion:reduce){.alnoor-word-flashcards .word-flash-inner{transition:none}}
