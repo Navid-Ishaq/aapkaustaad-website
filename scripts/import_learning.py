@@ -20,7 +20,7 @@ def req(path,method='GET',data=None,ctype='application/json',extra=None):
 from urllib.parse import urlencode
 rest='/rest/v1/'
 def find(table,**kwargs):return req(rest+table+'?'+urlencode({k:'eq.'+v for k,v in kwargs.items()}))
-course=find('learn_courses',code=a.course);assert len(course)==1,'Create course in admin first';section=find('learn_sections',course_id=course[0]['id'],name=a.section);assert len(section)==1,'Create collection first';sid=section[0]['id']
+course=find('learn_courses',code=a.course,active='true');assert len(course)==1,'Select an active course in admin first';section=find('learn_sections',course_id=course[0]['id'],name=a.section);assert len(section)==1,'Create collection first';sid=section[0]['id']
 source=json.loads(a.file.read_text(encoding='utf-8'))
 for number,questions in source.items():
     assert str(number).isdigit() and int(number)>0 and 1<=len(questions)<=300

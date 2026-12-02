@@ -323,6 +323,12 @@ Deno.serve(async req=>{
   if(!result||typeof result.ok!=='boolean')return reply({error:'Unexpected library database response. Check the installed SQL function.'},400);
   return reply(result,result.ok?200:400);
  }
+ if(b.action==='course-delete-empty'){
+  await owner();requireValue(b.confirm==='DELETE','Confirm deletion');
+  const r=await admin.rpc('learn_delete_empty_course',{p_course:id(b.course)});
+  if(r.error){const allowed=['Archive the course first','Course has related records; deletion blocked'];return reply({error:allowed.includes(r.error.message)?r.error.message:'Empty course deletion failed. Check migration and function logs.'},400);}
+  return reply(r.data);
+ }
  if(b.action==='course-create')checked(await table('courses').insert({name:text(b.name),code:text(b.code).toUpperCase()}));
  else if(b.action==='course-edit')checked(await table('courses').update({name:text(b.name),active:b.active===true}).eq('id',id(b.course)));
  else if(b.action==='section-create')checked(await table('sections').insert({course_id:id(b.course),name:text(b.name)}));
