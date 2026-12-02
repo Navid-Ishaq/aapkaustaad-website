@@ -1,0 +1,20 @@
+/* Scoped to the W dialog; existing V table, studio and practice styles unchanged. */
+dialog.alnoor-word-flashcards{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:clamp(12px,2vw,28px);background:#f7fafc;color:#152c43;overflow:auto;overscroll-behavior:contain;font-family:system-ui,sans-serif;z-index:2147483647}
+dialog.alnoor-word-flashcards[open]{display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1vh,12px)}
+.alnoor-word-flashcards::backdrop{background:#102d43}
+.alnoor-word-flashcards .word-flash-header{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:#102d43;color:#fff;padding:10px 16px;border-radius:12px;flex-wrap:wrap;font-size:clamp(14px,1.5vw,20px)}
+.alnoor-word-flashcards .word-flash-header strong{color:#f4d18a}
+.alnoor-word-flashcards button{position:static;color:#102d43;background:#fff;border:1px solid #cbd9e4;border-radius:9px;font:600 16px system-ui;padding:8px 14px;cursor:pointer;min-height:44px}
+.alnoor-word-flashcards button:disabled{opacity:.35;cursor:not-allowed}
+.alnoor-word-flashcards button:focus-visible{outline:3px solid #087e79;outline-offset:2px}
+.alnoor-word-flashcards .word-flash-arrow{font-size:27px;line-height:1;width:70px;flex:none}
+.alnoor-word-flashcards .word-flash-content{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(8px,2vh,22px);width:min(100%,1100px);text-align:center;padding:8px;min-height:0}
+.alnoor-word-flashcards .word-flash-entry{width:100%;overflow-wrap:anywhere;line-height:1.25}
+.alnoor-word-flashcards .word-flash-entry small{display:block;color:#526980;font-size:clamp(12px,1.3vw,16px);margin-bottom:4px}
+.alnoor-word-flashcards .word-en,.alnoor-word-flashcards .word-es{font-size:clamp(26px,4.2vw,48px);font-weight:750}
+.alnoor-word-flashcards .word-en{color:#174b92}.alnoor-word-flashcards .word-es{color:#a52b2b}
+.alnoor-word-flashcards .word-roman{color:#713d99;font-size:clamp(22px,3.5vw,38px);font-weight:650}
+.alnoor-word-flashcards .word-urdu{color:#146345;font-size:clamp(30px,4.5vw,50px);font-weight:650;font-family:'Noto Nastaliq Urdu','Noto Naskh Arabic','Segoe UI',serif;line-height:1.55}
+.alnoor-word-flashcards progress{width:min(90%,700px);height:8px;accent-color:#087e79;flex:none}
+.alnoor-word-flashcards .word-flash-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;width:min(100%,900px);flex-wrap:wrap;color:#526980;font-size:14px}
+@media(max-height:650px){.alnoor-word-flashcards .word-flash-content{gap:6px}.alnoor-word-flashcards .word-en,.alnoor-word-flashcards .word-es{font-size:clamp(22px,4vh,36px)}.alnoor-word-flashcards .word-roman{font-size:clamp(20px,3.8vh,30px)}.alnoor-word-flashcards .word-urdu{font-size:clamp(25px,4.8vh,40px)}}

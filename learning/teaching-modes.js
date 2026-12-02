@@ -1,3 +1,4 @@
+import {openVocabularyFlashcards} from './vocabulary-flashcards.js?v=4185';
 // R4.18: read-only presentation of existing teaching content.
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const textOK=v=>typeof v==='string'&&v.trim().length>0;
@@ -28,7 +29,7 @@ export function teachingView(q,mode){const d=q.teaching,wrap=node('section',unde
   d.vocabulary.forEach(r=>{const tr=node('tr');r.forEach((v,i)=>{const td=node('td',v);if(i===3){td.dir='rtl';td.lang='ur';}if(i===2)td.lang='ur-Latn';tr.append(td);});body.append(tr);});table.append(head,body);scroll.append(table);wrap.append(h,scroll);
  }return wrap;
 }
-export function mountTeachingModes({q,controls,question,options,normal,alternate,onMode,allowExplanation=true,buttonClass='tev-circle',initial='',positionKey='studio'}){
+export function mountTeachingModes({q,controls,question,options,normal,alternate,onMode,allowExplanation=true,buttonClass='tev-circle',initial='',positionKey='studio',flashLanguages={en:true,es:true}}){
  const available=teachingModes(q,{allowExplanation});if(!available.T)return null;
  if(options.length!==q.opts.length)return null;
  const translations=[translationPair(q.teaching.urdu.question,q.teaching.roman.question),...q.opts.map((_,i)=>translationPair(q.teaching.urdu.options[i],q.teaching.roman.options[i]))];
@@ -36,5 +37,5 @@ export function mountTeachingModes({q,controls,question,options,normal,alternate
  let active='';const buttons={};
  function setMode(next){active=available[next]?next:'';for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k===active));translations.forEach(n=>n.hidden=active!=='T');normal.hidden=active==='E'||active==='V';alternate.hidden=!normal.hidden;alternate.replaceChildren();if(normal.hidden){const presentation=teachingView(q,active);if(active==='E'){const heading=presentation.querySelector('.tev-heading');for(const root of [heading,presentation]){root.dataset.tevPosition=positionKey;reorderPosition(root,readPosition(positionKey));}}alternate.append(presentation);}onMode?.(active);}
  for(const [k,label] of [['T','Translation'],['E','Explanation'],['V','Vocabulary']]){const b=node('button',k,buttonClass);b.type='button';b.title=available[k]?label:(k==='E'?'Explanation available after answering, when teaching content is ready':label+' pending');b.setAttribute('aria-label',b.title);b.disabled=!available[k];b.onclick=()=>setMode(active===k?'':k);controls.append(b);buttons[k]=b;}
- const p=node('button','P',buttonClass);p.type='button';p.dataset.tevPosition=positionKey;p.onclick=()=>changePosition(positionKey);p.title=readPosition(positionKey)?'Position: Roman Urdu first':'Position: Urdu first';p.setAttribute('aria-label',p.title);p.setAttribute('aria-pressed',String(readPosition(positionKey)));controls.append(p);setMode(initial);return {setMode,get mode(){return active;}};
+ const p=node('button','P',buttonClass);p.type='button';p.dataset.tevPosition=positionKey;p.onclick=()=>changePosition(positionKey);p.title=readPosition(positionKey)?'Position: Roman Urdu first':'Position: Urdu first';p.setAttribute('aria-label',p.title);p.setAttribute('aria-pressed',String(readPosition(positionKey)));controls.append(p);const w=node('button','W',buttonClass);w.type='button';w.title=available.V?'Word flashcards':'Vocabulary pending';w.setAttribute('aria-label',w.title);w.disabled=!available.V;w.onclick=()=>openVocabularyFlashcards(q.teaching.vocabulary,flashLanguages,w);controls.append(w);setMode(initial);return {setMode,get mode(){return active;}};
 }

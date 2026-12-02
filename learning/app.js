@@ -1,5 +1,5 @@
-import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4182';
-import {mayTeach,correctIndex,buildClassChrome} from './live-class.js?v=4182';
+import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4185';
+import {mayTeach,correctIndex,buildClassChrome} from './live-class.js?v=4185';
 import {openAskAI,openDescription,openTeachingReference} from './smart-teaching.js?v=4173';
 import {mountRoadmap} from './visual-roadmap.js?v=414';
 import {mountCourseCreator} from './course-creator.js?v=1';
@@ -7,8 +7,8 @@ let pendingCourseCode=null;
 import {mountLibraryTools} from './library-tools.js?v=delete1';
 import {downloadQuestionJpg, sameVisibleQuestion} from './question-snapshot.js?v=4.9.5';
 import {openExportManager} from './export-manager.js?v=415';
-import {openMcqEditor} from './mcq-editor.js?v=4182';
-import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=4182';
+import {openMcqEditor} from './mcq-editor.js?v=4185';
+import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=4185';
 import {coursePicker} from './course-picker.js?v=4.8';
 import {chatConfig} from '../student-chat-config.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
@@ -135,7 +135,7 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
   content.classList.add('tev-normal');
   const alternate=el('div',undefined,'tev-alternate');panel.append(alternate);
   a.teachingModes??={};
-  control=mountTeachingModes({q:tevQuestion,controls:tevControls,question:heading,options:tevOptions,normal:content,alternate,allowExplanation:!!account?.teacher||Number.isInteger(fb?.correct),initial:a.teachingModes[i]||'',positionKey:'practice:'+String(resumeUser||'local'),onMode:mode=>{a.teachingModes[i]=mode;toolbox.classList.toggle('tev-only',!inClass&&(mode==='E'||mode==='V'));}});
+  control=mountTeachingModes({q:tevQuestion,controls:tevControls,question:heading,options:tevOptions,normal:content,alternate,allowExplanation:!!account?.teacher||Number.isInteger(fb?.correct),initial:a.teachingModes[i]||'',positionKey:'practice:'+String(resumeUser||'local'),flashLanguages:account?.teacher?{en:true,es:true}:{en:!!a.permissions.en,es:!!a.permissions.es},onMode:mode=>{a.teachingModes[i]=mode;toolbox.classList.toggle('tev-only',!inClass&&(mode==='E'||mode==='V'));}});
   if(!inClass&&control?.mode&&toolbox.hidden){questionHeader.querySelector('.question-toolbox-toggle')?.click();}
  }
 
