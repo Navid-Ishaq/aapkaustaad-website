@@ -18,3 +18,7 @@ dialog.alnoor-word-flashcards[open]{display:flex;flex-direction:column;align-ite
 .alnoor-word-flashcards progress{width:min(90%,700px);height:8px;accent-color:#087e79;flex:none}
 .alnoor-word-flashcards .word-flash-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;width:min(100%,900px);flex-wrap:wrap;color:#526980;font-size:14px}
 @media(max-height:650px){.alnoor-word-flashcards .word-flash-content{gap:6px}.alnoor-word-flashcards .word-en,.alnoor-word-flashcards .word-es{font-size:clamp(22px,4vh,36px)}.alnoor-word-flashcards .word-roman{font-size:clamp(20px,3.8vh,30px)}.alnoor-word-flashcards .word-urdu{font-size:clamp(25px,4.8vh,40px)}}
+
+/* R4.18.5.1: adjacent bottom navigation, equal touch targets. */
+.alnoor-word-flashcards .word-flash-navigation{display:flex;justify-content:center;align-items:center;gap:12px;width:min(100%,360px);flex:none;direction:ltr}
+.alnoor-word-flashcards .word-flash-navigation .word-flash-arrow{width:auto;flex:1;min-height:48px;touch-action:manipulation}

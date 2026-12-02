@@ -10,13 +10,13 @@ export function openVocabularyFlashcards(rows,languages,trigger){
  let index=0;
  const close=btn('✕',()=>d.close(),'Close flashcards');header.append(title,count,close);
  const content=node('div',undefined,'word-flash-content');
- const prev=btn('↑',()=>move(-1),'Previous word'),next=btn('↓',()=>move(1),'Next word');prev.className=next.className='word-flash-arrow';
+ const prev=btn('←',()=>move(-1),'Previous word'),next=btn('→',()=>move(1),'Next word');prev.className=next.className='word-flash-arrow';const navigation=node('div',undefined,'word-flash-navigation');navigation.append(prev,next);
  const footer=node('div',undefined,'word-flash-footer');footer.append(btn('Restart',()=>{index=0;paint();}),node('span','www.aapkaustaad.com'),btn('Close',()=>d.close()));
  const meter=node('progress');meter.max=rows.length;meter.setAttribute('aria-label','Vocabulary progress');
- d.append(header,prev,content,next,meter,footer);
+ d.append(header,content,meter,navigation,footer);
  function paint(){count.textContent=`Word ${index+1} / ${rows.length}`;meter.value=index+1;prev.disabled=index===0;next.disabled=index===rows.length-1;content.replaceChildren();for(const [label,lang,cls,i] of fields){const block=node('div',undefined,'word-flash-entry'),word=node('div',rows[index][i],cls);word.lang=lang;word.dir=lang==='ur'?'rtl':'ltr';block.append(node('small',label),word);content.append(block);}}
  function move(delta){index=Math.max(0,Math.min(rows.length-1,index+delta));paint();}
- d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(e.key==='ArrowUp'?-1:1);}else if(e.key==='Escape'){e.preventDefault();d.close();}});
+ d.addEventListener('keydown',e=>{e.stopPropagation();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1);}else if(e.key==='Escape'){e.preventDefault();d.close();}});
  d.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();d.close();});
  d.addEventListener('close',()=>{d.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
  const full=document.fullscreenElement,studio=trigger.closest('dialog');const host=full&&full.contains(trigger)&&full!==document.documentElement?full:studio||document.body;

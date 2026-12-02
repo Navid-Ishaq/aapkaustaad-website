@@ -1,4 +1,4 @@
-import {openVocabularyFlashcards} from './vocabulary-flashcards.js?v=4185';
+import {openVocabularyFlashcards} from './vocabulary-flashcards.js?v=41851';
 // R4.18: read-only presentation of existing teaching content.
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const textOK=v=>typeof v==='string'&&v.trim().length>0;
