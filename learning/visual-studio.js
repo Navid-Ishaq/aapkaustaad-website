@@ -45,14 +45,18 @@ export function openVisualStudio(record,{index=0,upload,getOriginal,learningCoun
  const status=node('p');status.setAttribute('role','status');const copyNotice=node('p');copyNotice.setAttribute('role','status');copyNotice.className='svs-copy-notice';
  const details=node('details');details.className='svs-prompt-template';details.open=false;details.append(node('summary','Edit AI Prompt (optional)'));
  const editor=node('textarea');editor.rows=9;editor.setAttribute('aria-label','Edit current AI prompt instructions');
- const applied=new Map();const marker='\n\nSAVED MCQ REFERENCE (do not render this JSON or the option letters in the image):\n';
- function parts(){const full=visualPrompt(record,mode.value),cut=full.indexOf(marker);if(cut<0)throw Error('Missing MCQ context');return {instructions:full.slice(0,cut),source:full.slice(cut)};}
- function syncPrompt(){const p=parts();prompt.value=(applied.get(mode.value)??p.instructions)+p.source;editor.value=applied.get(mode.value)??p.instructions;prompt.hidden=true;}
- const applyPrompt=button('Apply changes',()=>{const value=editor.value.trim();if(!value){copyNotice.textContent='Prompt instructions cannot be empty.';return;}applied.set(mode.value,value);syncPrompt();details.open=false;copyNotice.textContent='Prompt updated for this question and image purpose. Copy AI prompt when ready.';});
- const restorePrompt=button('Restore original prompt',()=>{editor.value=parts().instructions;editor.focus();});
+ const storageKey='alnoor.visual.prompt.instructions.v1';
+ const marker='\n\nSAVED MCQ REFERENCE (do not render this JSON or the option letters in the image):\n';
+ let savedInstructions=null;
+ try{savedInstructions=localStorage.getItem(storageKey)||null;}catch{/* Default prompt remains available. */}
+ function parts(){const full=visualPrompt(record,mode.value),cut=full.indexOf(marker);if(cut<0)throw Error('Missing MCQ context');const paragraphs=full.slice(0,cut).split('\n\n');const purpose=paragraphs.find(p=>p.startsWith('PURPOSE:'));if(!purpose)throw Error('Missing image purpose');return {instructions:paragraphs.filter(p=>p!==purpose).join('\n\n'),source:'\n\nMANDATORY CURRENT IMAGE PURPOSE (overrides conflicting edited instructions):\n'+purpose+full.slice(cut)};}
+ function syncPrompt(){const p=parts();const instructions=savedInstructions??p.instructions;prompt.value=instructions+p.source;editor.value=instructions;prompt.hidden=true;}
+ const applyPrompt=button('Save prompt',()=>{const value=editor.value.trim();if(!value||value.length>24000||value.includes('SAVED MCQ REFERENCE')){copyNotice.textContent='Enter prompt instructions only, up to 24000 characters. Current MCQ data is attached automatically.';return;}try{localStorage.setItem(storageKey,value);if(localStorage.getItem(storageKey)!==value)throw Error('Storage not confirmed');}catch{copyNotice.textContent='Could not save prompt in this browser. Check browser storage settings; previous prompt remains active.';return;}savedInstructions=value;syncPrompt();details.open=false;copyNotice.textContent='Prompt saved for all future MCQs in this browser.';});
+ const restorePrompt=button('Restore original prompt',()=>{editor.value=parts().instructions;editor.focus();copyNotice.textContent='Original instructions loaded. Select Save prompt to make them active for future MCQs.';});
  const cancelPrompt=button('Cancel edits',()=>{syncPrompt();details.open=false;copyNotice.textContent='Unapplied prompt changes discarded.';});
  const actions=row();actions.append(applyPrompt,restorePrompt,cancelPrompt);
- details.append(node('p','Edit instructions for this visual only. The current MCQ, options, correct answer and explanation are attached automatically. Apply changes before copying. Edits are kept while this designer is open.'),editor,actions,prompt);
+ editor.maxLength=24000;
+ details.append(node('p','Edit instructions only when needed. Save prompt retains them for every MCQ in this browser, including after refresh. Current image purpose, MCQ, options, correct answer and explanation are attached automatically.'),editor,actions,prompt);
  details.addEventListener('toggle',()=>{if(!details.open)syncPrompt();});
  const copy=button('Copy AI prompt',async()=>{try{await navigator.clipboard.writeText(prompt.value);copyNotice.textContent='Prompt copied.';}catch{details.open=true;prompt.hidden=false;prompt.focus();prompt.select();copyNotice.textContent='Clipboard unavailable. Copy the selected complete prompt manually (Ctrl+C).';}});copy.className='primary';
  const chat=node('a','Open ChatGPT');chat.href='https://chatgpt.com/';chat.target='_blank';chat.rel='noopener noreferrer';const tools=row();tools.append(copy,chat);d.append(details,tools,copyNotice,node('h3','Original image reference'));
