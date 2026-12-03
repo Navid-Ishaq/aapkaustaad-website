@@ -1,0 +1,12 @@
+/* Enrollment only. Keep all existing form IDs and submit behaviour. */
+#student-chat #student-form .se-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-bottom:12px}
+#student-chat #student-form .se-row>div{min-width:0}
+#student-chat #student-form .se-row input:not([type=checkbox]){width:100%;box-sizing:border-box}
+#student-chat #student-form .se-password-help{align-self:end;margin:0;padding:10px 12px;border-left:3px solid #087d76;background:#fff;border-radius:6px;line-height:1.45}
+#student-chat #student-form .se-row>fieldset{margin:0;min-width:0;height:100%;box-sizing:border-box}
+#student-chat #student-form .se-validity{margin:8px 0 12px;padding:12px}
+#student-chat #student-form .se-validity-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#student-chat #student-form .se-validity-row select{width:auto;min-width:130px;max-width:100%}
+#student-chat #student-form .se-validity-row p{margin:0}
+#student-chat #student-form .se-validity>label{margin-top:8px}
+@media(max-width:720px){#student-chat #student-form .se-row{grid-template-columns:minmax(0,1fr);gap:10px}#student-chat #student-form .se-row>fieldset{height:auto}}

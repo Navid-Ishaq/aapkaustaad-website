@@ -1,3 +1,4 @@
+import {smartConfirm} from './smart-dialog.js?v=4186';
 // Course permissions use the authenticated Learning function, never a browser service key.
 export function coursePicker(p,{edge,status,element}){
  const trigger=element('button','Manage courses ▾','sc-class-trigger sc-course-trigger');trigger.type='button';trigger.setAttribute('aria-label','Courses for '+p.display_name);
@@ -15,7 +16,7 @@ export function coursePicker(p,{edge,status,element}){
    const list=element('div',undefined,'sc-course-list');const error=element('p','','sc-course-error');error.setAttribute('role','alert');
    const controls=[];
    const policy=data.policy;const policyText=element('p',policy.suspended_at?'Learning suspended for inactivity.':'Learning active · Last access: '+new Date(policy.last_learning_at).toLocaleString(),'sc-course-note');
-   const restore=element('button','Restore learning activity');restore.type='button';restore.hidden=!policy.suspended_at;restore.onclick=async()=>{if(!confirm('Restore learning activity? Course expiry and master access are not changed.'))return;restore.disabled=true;try{await edge('learning',{action:'student-learning-restore',student:p.id});policyText.textContent='Inactivity suspension restored. New inactivity period started.';restore.hidden=true;status('Learning activity restored.');}catch(e){error.textContent=e.message;}finally{restore.disabled=false;}};
+   const restore=element('button','Restore learning activity');restore.type='button';restore.hidden=!policy.suspended_at;restore.onclick=async()=>{if(restore.disabled)return;restore.disabled=true;if(!await smartConfirm('Course expiry and master access are not changed.',{title:'Restore learning activity?',confirmText:'Restore activity'})||!dialog.open||!trigger.isConnected){restore.disabled=false;return;}try{await edge('learning',{action:'student-learning-restore',student:p.id});policyText.textContent='Inactivity suspension restored. New inactivity period started.';restore.hidden=true;status('Learning activity restored.');}catch(e){error.textContent=e.message;}finally{restore.disabled=false;}};
    for(const c of courses){
     const item=element('section',undefined,'sc-course-item');const v=state.get(c.id);const top=element('label',undefined,'sc-course-name');const enabled=element('input');enabled.type='checkbox';enabled.checked=v.enabled;enabled.disabled=!c.active;
     top.append(enabled,element('strong',c.name+(c.active?'':' · Archived')));item.append(top,element('small',c.source,'sc-muted'));

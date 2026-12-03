@@ -1,0 +1,15 @@
+dialog.alnoor-smart-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(470px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 28px);padding:0;border:1px solid #c9d8e3;border-radius:18px;background:white;color:#15344c;overflow:auto;box-shadow:0 20px 70px #102d4366;font:16px/1.5 system-ui,sans-serif;z-index:2147483647}
+dialog.alnoor-smart-dialog::backdrop{background:#102d4388}
+.alnoor-smart-dialog .asd-head{background:#102d43;color:#f4d18a;font-weight:700;padding:16px 20px;border-bottom:3px solid #e9c16b}
+.alnoor-smart-dialog .asd-body{padding:24px;text-align:center;display:grid;gap:12px;justify-items:center}
+.alnoor-smart-dialog h2{font-size:23px;margin:0;color:#15344c}.alnoor-smart-dialog p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#43596a}
+.alnoor-smart-dialog .asd-symbol{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#e5effb;color:#245a91;font-size:30px;font-weight:700}
+.alnoor-smart-dialog:is([data-kind=warning],[data-kind=confirm],[data-kind=policy]) .asd-symbol{background:#fff1d6;color:#93610b}
+.alnoor-smart-dialog:is([data-kind=danger],[data-kind=error]) .asd-symbol{background:#fbe5e5;color:#ad3434}
+.alnoor-smart-dialog[data-kind=success] .asd-symbol{background:#e2f4e9;color:#087d55}
+.alnoor-smart-dialog .asd-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;width:100%;margin-top:8px}
+.alnoor-smart-dialog button{font:600 15px system-ui;min-height:44px;padding:10px 18px;border:1px solid #cbd9e4;border-radius:9px;color:#15344c;background:white;cursor:pointer}
+.alnoor-smart-dialog .asd-ok{background:#087d76;color:white;border-color:#087d76}.alnoor-smart-dialog[data-kind=danger] .asd-ok{background:#ad3434;border-color:#ad3434}
+.alnoor-smart-dialog :is(button,input):focus-visible{outline:3px solid #3979bf;outline-offset:3px}
+.alnoor-smart-dialog input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #b7c9df;border-radius:8px;font:inherit}
+.alnoor-smart-dialog .asd-footer{text-align:center;background:#f1f5f8;padding:10px;color:#526980;font-size:13px}
