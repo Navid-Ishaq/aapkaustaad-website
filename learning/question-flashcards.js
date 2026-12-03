@@ -1,3 +1,4 @@
+import {brandVisualImage} from './visual-studio.js?v=41941';
 // R4.18.10: read-only practice cards. Never call answer or finish here.
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 // Q-only display permutation. Keep source options and answer index immutable.
@@ -41,7 +42,7 @@ export function openQuestionFlashcards({total,start,load,active,trigger,language
   const langs=[['es',0],['en',1]].filter(([l])=>languages[l]&&q[l]);
   const question=node('span',undefined,'qflash-question');for(const [l] of langs){const n=node('span',q[l],'qflash-'+l);n.lang=l;question.append(n);}text.append(question);
   q.opts.forEach((o,j)=>{const selected=flipped&&j===q.correct,option=node('span',undefined,'qflash-option'+(selected?' qflash-correct':''));for(const [l,k] of langs){const n=node('span',String.fromCharCode(65+j)+' — '+o[k],'qflash-'+l);n.lang=l;option.append(n);}if(selected)option.append(node('span','✓ Correct answer','qflash-mark'));text.append(option);});body.append(text);
-  if(q.imgs?.length){const pics=node('span',undefined,'qflash-images');for(const src of q.imgs){const im=node('img');im.src=src;im.alt='Question image';pics.append(im);}body.append(pics);}card.append(body,node('span',flipped?'Touch to hide answer':'Touch to reveal correct answer','qflash-hint'));
+  if(q.imgs?.length){const pics=node('span',undefined,'qflash-images');for(const src of q.imgs){const im=node('img');im.src=src;im.alt='Question image';pics.append(brandVisualImage(im));}body.append(pics);}card.append(body,node('span',flipped?'Touch to hide answer':'Touch to reveal correct answer','qflash-hint'));
   card.classList.remove('qflash-turn');void card.offsetWidth;card.classList.add('qflash-turn');
  }
  async function fetchCard(i){

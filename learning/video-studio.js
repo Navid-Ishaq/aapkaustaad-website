@@ -1,5 +1,6 @@
+import {brandVisualImage} from './visual-studio.js?v=41941';
 import {mountTeachingModes} from './teaching-modes.js?v=41852';
-import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418103';
+import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41941';
 import {renderTeaching} from './smart-teaching.js?v=4152';
 import {medicineDemo} from './medicine-demo.js?v=4152';
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
@@ -44,10 +45,10 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  const grid=el('div',undefined,'studio-question-grid'),main=el('div',undefined,'studio-main'),pics=el('div',undefined,'studio-images');
  const studioQuestion=el('h1',q[lang],'studio-question');main.append(studioQuestion);
  const answers=el('div',undefined,'studio-options');q.opts.forEach((o,i)=>answers.append(add(el('div',undefined,'studio-option'),el('strong',String.fromCharCode(65+i)+'.'),el('span',o[idx]),el('span','✓','studio-tick'))));main.append(answers);
- for(const src of record.previews?.imgs||[]){const im=el('img');im.src=src;im.alt=tr('Question image','Imagen de la pregunta');pics.append(im);}
+ for(const src of record.previews?.imgs||[]){const im=el('img');im.src=src;im.alt=tr('Question image','Imagen de la pregunta');pics.append(brandVisualImage(im));}
  const reference=el('section',undefined,'studio-reference');reference.hidden=true;reference.append(el('h2',tr('Reference','Referencia')));
  if(q.feedback_text?.trim())reference.append(el('p',q.feedback_text,'studio-reference-text'));
- for(const src of record.previews?.refs||[]){const im=el('img');im.src=src;im.alt=tr('Reference image','Imagen de referencia');reference.append(im);}
+ for(const src of record.previews?.refs||[]){const im=el('img');im.src=src;im.alt=tr('Reference image','Imagen de referencia');reference.append(brandVisualImage(im));}
  const hasRef=!!(q.feedback_text?.trim()||record.previews?.refs?.length);
  const refButton=btn(tr('ⓘ Reference','ⓘ Referencia'),()=>{showReference=!showReference;reference.hidden=!showReference;refButton.setAttribute('aria-expanded',String(showReference));if(showReference)reference.scrollIntoView({block:'nearest'});},'studio-ref-button');refButton.setAttribute('aria-expanded','false');if(hasRef)(pics.childElementCount?pics:main).append(refButton);
  const hasImages=!!record.previews?.imgs?.length;if(hasImages)pics.prepend(brand);else main.prepend(brand);

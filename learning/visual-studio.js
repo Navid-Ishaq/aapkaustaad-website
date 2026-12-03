@@ -17,12 +17,19 @@ export function visualPrompt(record,mode='learning'){
   'SAVED MCQ REFERENCE (do not render this JSON or the option letters in the image):\n'+JSON.stringify(data,null,2)
  ].join('\n\n');
 }
+// R4.19.4.1: shared display-only branding. No image bytes are modified.
+export function brandVisualImage(img){
+ const frame=node('span');frame.className='alnoor-visual-frame';
+ const top=node('span','AL-NOOR Language Academy');top.className='alnoor-visual-banner alnoor-visual-top';
+ const bottom=node('span','AL-Noor Visual . AapKaUstaad.com');bottom.className='alnoor-visual-banner alnoor-visual-bottom';
+ frame.append(top,img,bottom);return frame;
+}
 export function closeVisualViewer(){const d=document.getElementById('svs-image-viewer');if(d){if(d.open)d.close();d.remove();}}
 export function openVisualViewer(url,title='Question image'){
  if(typeof url!=='string'||!url)return;
  closeVisualViewer();const d=node('dialog');d.id='svs-image-viewer';d.className='svs-viewer';d.setAttribute('aria-label',title);
  const h=row(),heading=node('h3','AL-Noor Visual · '+title),close=button('×',()=>d.close());h.classList.add('svs-viewer-head');close.setAttribute('aria-label','Close image viewer');h.append(heading,close);
- const img=node('img');img.alt=title;d.append(h,img);img.src=url;d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus();
+ const img=node('img');img.alt=title;d.append(h,brandVisualImage(img));img.src=url;d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus();
 }
 export function decorateVisualImage(img,title='Question image'){
  img.classList.add('svs-zoomable');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge '+title);img.title='Click to enlarge';
@@ -31,7 +38,7 @@ export function decorateVisualImage(img,title='Question image'){
 export function learningImageGallery(urls){
  if(!Array.isArray(urls)||!urls.length)return null;
  const box=node('section');box.className='svs-learning-gallery';box.append(node('h3','Learning images'));
- const grid=row();for(const [i,url] of urls.entries()){if(typeof url!=='string'||!url)continue;const img=node('img');img.loading='lazy';img.src=url;img.alt='Learning image '+(i+1);grid.append(decorateVisualImage(img,img.alt));}box.append(grid);return grid.childElementCount?box:null;
+ const grid=row();for(const [i,url] of urls.entries()){if(typeof url!=='string'||!url)continue;const img=node('img');img.loading='lazy';img.src=url;img.alt='Learning image '+(i+1);grid.append(brandVisualImage(decorateVisualImage(img,img.alt)));}box.append(grid);return grid.childElementCount?box:null;
 }
 async function imageBlob(data){if(typeof data!=='string'||!/^data:image\/(jpeg|png|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('Original image bytes are unavailable. Open the original preview and save it manually.');return (await fetch(data)).blob();}
 async function pngBlob(blob){const bmp=await createImageBitmap(blob);try{const canvas=document.createElement('canvas');canvas.width=bmp.width;canvas.height=bmp.height;canvas.getContext('2d').drawImage(bmp,0,0);return await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error('Could not prepare clipboard image.')),'image/png'));}finally{bmp.close();}}

@@ -9,3 +9,15 @@
 #mcq-editor .mcq-ai-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;max-width:100%}
 #mcq-editor .mcq-ai-actions>button{box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;margin:0;white-space:normal;overflow-wrap:anywhere;flex:0 1 auto}
 #mcq-editor .mcq-ai-actions>button.smart-circle{width:44px;height:44px;min-height:44px;flex:0 0 44px;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;overflow:hidden;border-radius:50%}
+
+/* R4.19.4.1 — display-only top and bottom branding */
+.alnoor-visual-frame{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;width:fit-content;max-width:100%;min-width:0;margin:8px auto;border-radius:8px;overflow:hidden;background:white;color:#fff;container-type:normal;vertical-align:middle}
+.alnoor-visual-banner{display:block;box-sizing:border-box;background:#10344e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-size:clamp(10px,1.15vw,14px);font-weight:700;line-height:1.35;padding:6px 8px;white-space:normal;overflow-wrap:anywhere;flex:none;width:0;min-width:100%;text-align:center}
+.alnoor-visual-frame>img{display:block;margin:0!important;max-width:100%;object-fit:contain;align-self:center;border-radius:0!important}
+.svs-learning-gallery .alnoor-visual-frame{margin:0;max-width:100%}
+.svs-learning-gallery .alnoor-visual-banner{font-size:10px;padding:4px}
+.svs-learning-gallery .alnoor-visual-frame>img{width:120px;height:90px;max-width:100%}
+dialog.svs-viewer>.alnoor-visual-frame{margin:8px auto;max-width:calc(100vw - 42px)}
+dialog.svs-viewer>.alnoor-visual-frame>img{width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 200px);padding:0;object-fit:contain}
+.qflash-images .alnoor-visual-frame{width:100%;margin:0}
+.qflash-images .alnoor-visual-frame>img{width:100%}
