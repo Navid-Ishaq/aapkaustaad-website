@@ -74,16 +74,21 @@ Deno.serve(async req=>{
   const statuses:any={};if(tests.length){const rows=checked(await table('attempts').select('test_id,passed,finished_at').eq('user_id',user.id).in('test_id',tests.map(t=>t.id)).not('finished_at','is',null).order('finished_at',{ascending:false}).limit(1000));for(const r of rows)if(!(r.test_id in statuses))statuses[r.test_id]=r.passed;}
   return reply({sections,tests,statuses,permissions:{en:p.en,es:p.es,...(p.dgt_single?{dgt_single:true}:{})}});
  }
+ const selectedIndices=(questions:any[],indices:any):number[]|null=>{
+  if(indices==null)return null;
+  requireValue(Array.isArray(indices)&&indices.length===30&&indices.every((v:any,i:number)=>Number.isInteger(v)&&v>=0&&v<questions.length&&(i===0||v>indices[i-1])),'Invalid saved question selection');
+  return indices;
+ };
  if(b.action==='start'){
-  const {t,s,p:allowed}=await test(b.test);requireValue(!allowed.mock_exam||(b.mode==='exam'&&b.timed===true),'Mock exams require timed exam mode');const p=languages(t.questions,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
+  const {t,s,p:allowed}=await test(b.test);requireValue(!allowed.mock_exam||(b.mode==='exam'&&b.timed===true),'Mock exams require timed exam mode');const indices=selectedIndices(t.questions,t.active_question_indices);requireValue(!teacher||!indices||b.selection_v===1,'Refresh the Learning Platform before starting this test');const source=indices?indices.map(i=>t.questions[i]):t.questions;const p=languages(source,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
   const config=checked(await table('settings').select('shuffle_options,shuffle_practice,shuffle_exam,shuffle_teacher').single());
-  const orders=b.mode==='exam'&&(!teacher||config.shuffle_teacher)&&config.shuffle_options&&config.shuffle_exam?makeOrders(t.questions):null;
-  const presented=applyOrders(t.questions,orders);
-  const a=checked(await table('attempts').insert({option_order:orders,...(p.dgt_single&&b.mode==='exam'?{dgt_language_at_start:p.en?'en':'es'}:{}),user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
-  return reply({attempt:a,shuffled:orders!==null,questions:presented.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
+  const orders=b.mode==='exam'&&(!teacher||config.shuffle_teacher)&&config.shuffle_options&&config.shuffle_exam?makeOrders(source):null;
+  const presented=applyOrders(source,orders);
+  const a=checked(await table('attempts').insert({question_indices:indices,option_order:orders,...(p.dgt_single&&b.mode==='exam'?{dgt_language_at_start:p.en?'en':'es'}:{}),user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
+  return reply({attempt:a,...(teacher&&indices?{source_indices:indices}:{}),shuffled:orders!==null,questions:presented.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
  }
  if(['answer','finish','review','question','questions-batch','resume','practice-flashcard'].includes(b.action)){
-  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const original=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)&&!(a.option_order?.[i]?.some((v:number,j:number)=>v!==j))?{...x,...(a.mode==='practice'?{teaching:latest.teaching}:{}),youtube_url:latest.youtube_url??'',...Object.fromEntries(videoKeys.map(l=>['youtube_'+l,latest['youtube_'+l]??'']))}:x;});const q=applyOrders(original,a.option_order);const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
+  const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const indices=selectedIndices(saved.questions,a.question_indices);const original=(indices??saved.questions.map((_:any,i:number)=>i)).map((sourceIndex:number,i:number)=>{const x=saved.questions[sourceIndex];const latest=t.questions[sourceIndex];return version!==(t.revision??1)&&sameLesson(x,latest)&&!(a.option_order?.[i]?.some((v:number,j:number)=>v!==j))?{...x,...(a.mode==='practice'?{teaching:latest.teaching}:{}),youtube_url:latest.youtube_url??'',...Object.fromEntries(videoKeys.map(l=>['youtube_'+l,latest['youtube_'+l]??'']))}:x;});const q=applyOrders(original,a.option_order);const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
   if(b.action==='practice-flashcard'){
    requireValue(a.mode==='practice'&&!a.finished_at,'Flashcards are available only in active practice');
    requireValue(!a.deadline||Date.now()<Date.parse(a.deadline),'Practice time expired');
@@ -92,8 +97,9 @@ Deno.serve(async req=>{
    return reply({permissions:p,question:{es:p.es?x.es:'',en:p.en?x.en:'',opts:x.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await images(x.imgs),correct:x.correct}});
   }
   if(b.action==='resume'){
+   requireValue(!teacher||!indices||b.selection_v===1,'Refresh the Learning Platform before resuming this test');
    const course=await get('courses',s.course_id);
-   return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},shuffled:a.option_order!=null,mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name,code:course.code},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
+   return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},shuffled:a.option_order!=null,...(teacher&&indices?{source_indices:indices}:{}),mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name,code:course.code},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
   }
   if(b.action==='questions-batch')return reply({questions:await batchQuestions(q,p,a),permissions:p,finished:!!a.finished_at});
   if(b.action==='question'){const i=b.index;requireValue(Number.isInteger(i)&&i>=0&&i<q.length,'Invalid question');return reply({question:await clean(q[i],p,!!a.finished_at||a.mode==='practice'&&a.answers[i]!==undefined,!!a.finished_at||a.mode==='practice',images,!!a.finished_at),permissions:p});}
