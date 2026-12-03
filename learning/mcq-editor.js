@@ -1,7 +1,7 @@
 import {smartConfirm} from '../smart-dialog.js?v=4188';
 import {openAskAI,openDescription,renderTeaching} from './smart-teaching.js?v=4152';
 import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=418103';
-import {MAX_LEARNING_IMAGES,openVisualStudio,decorateVisualImage} from './visual-studio.js?v=41932f';
+import {MAX_LEARNING_IMAGES,openVisualStudio,decorateVisualImage} from './visual-studio.js?v=41933';
 // Admin editor. All reads/writes are authorized by the Learning Edge Function.
 export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){
  if(document.getElementById('mcq-editor'))return;
@@ -43,7 +43,7 @@ export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){
   if(!Array.isArray(record.previews.learning_imgs)){tell('Visual Studio backend update required. Refresh after deployment.',true);return;}
   if(dirty||videoDirty()){tell('Save or discard pending question/video edits first.',true);return;}
   const current=record,tid=activeTest,i=activeIndex;
-  try{openVisualStudio(current,{index:i,learningCount:draft.learning_imgs.length,getOriginal:async j=>(await api('export-image',{test:tid,revision:current.test.revision,index:i,field:'imgs',image:j})).data,upload:async(payload,mode,target)=>{
+  try{openVisualStudio(current,{api,index:i,learningCount:draft.learning_imgs.length,getOriginal:async j=>(await api('export-image',{test:tid,revision:current.test.revision,index:i,field:'imgs',image:j})).data,upload:async(payload,mode,target)=>{
    if(record!==current||activeTest!==tid||activeIndex!==i||dirty||videoDirty())throw Error('Question changed. Reopen Smart Image Designer.');
    if(mode==='learning'){if(draft.learning_imgs.length>=MAX_LEARNING_IMAGES)throw Error('Maximum five learning images per question.');}
    else if(mode!=='replace'||!Number.isInteger(target)||target<0||target>=draft.imgs.length)throw Error('Select an original image to replace.');

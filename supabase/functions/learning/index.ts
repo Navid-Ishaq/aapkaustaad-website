@@ -122,6 +122,16 @@ Deno.serve(async req=>{
   return reply({ok:true});
  }
  // R4.15 admin-only course templates and versioned teaching content.
+ if(b.action==='visual-template'||b.action==='visual-template-save'){
+  requireValue(teacher,'Administrator required');
+  const course=await get('courses',b.course);
+  if(b.action==='visual-template-save'){
+   requireValue(typeof b.value==='string'&&b.value.trim().length>0&&b.value.length<=12000,'Invalid visual template length');
+   checked(await table('teaching_templates').upsert({course_id:course.id,visual_prompt:b.value.trim(),updated_at:new Date().toISOString()},{onConflict:'course_id'}));
+  }
+  const templates=checked(await table('teaching_templates').select('visual_prompt').eq('course_id',course.id).maybeSingle());
+  return reply({ok:true,course:{id:course.id,name:course.name,code:course.code},prompt:templates?.visual_prompt??null});
+ }
  if(b.action==='teaching-template'||b.action==='teaching-template-save'){
   const course=await get('courses',b.course);
   if(b.action==='teaching-template-save'){
