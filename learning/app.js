@@ -1,6 +1,6 @@
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4187c';
-import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418101';
+import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418103';
 import {mayTeach,correctIndex,buildClassChrome} from './live-class.js?v=41810';
 import {openAskAI,openDescription,openTeachingReference} from './smart-teaching.js?v=4187c';
 import {mountRoadmap} from './visual-roadmap.js?v=414';
@@ -9,8 +9,8 @@ let pendingCourseCode=null;
 import {mountLibraryTools} from './library-tools.js?v=4188';
 import {downloadQuestionJpg, sameVisibleQuestion} from './question-snapshot.js?v=4.9.5';
 import {openExportManager} from './export-manager.js?v=415';
-import {openMcqEditor} from './mcq-editor.js?v=418101';
-import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=418101';
+import {openMcqEditor} from './mcq-editor.js?v=418103';
+import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=418103';
 import {coursePicker} from './course-picker.js?v=4188';
 import {chatConfig} from '../student-chat-config.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';

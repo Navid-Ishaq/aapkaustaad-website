@@ -1,5 +1,5 @@
 import {mountTeachingModes} from './teaching-modes.js?v=41852';
-import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418101';
+import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418103';
 import {renderTeaching} from './smart-teaching.js?v=4152';
 import {medicineDemo} from './medicine-demo.js?v=4152';
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
