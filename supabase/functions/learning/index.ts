@@ -13,7 +13,7 @@ Deno.serve(async req=>{
  const get=async(n:string,v:unknown)=>checked(await table(n).select('*').eq('id',id(v)).single());
  const owner=async()=>requireValue(teacher&&checked(await admin.rpc('chat_owner_id'))===user.id,'Owner required');
  const text=(v:unknown)=>{requireValue(typeof v==='string'&&v.trim().length>0&&v.length<=150,'Invalid text');return (v as string).trim();};
- const studentActions=['home','library','start','answer','finish','review','question','questions-batch','resume'];
+ const studentActions=['home','library','start','answer','finish','review','question','questions-batch','resume','practice-flashcard'];
  let policy:any=null;
  if(!teacher&&studentActions.includes(b.action)){
   policy=checked(await admin.rpc('learn_activity_check',{p_user:user.id,p_touch:true}));
@@ -82,8 +82,15 @@ Deno.serve(async req=>{
   const a=checked(await table('attempts').insert({option_order:orders,...(p.dgt_single&&b.mode==='exam'?{dgt_language_at_start:p.en?'en':'es'}:{}),user_id:user.id,test_id:t.id,test_revision:t.revision,section_at_start:t.section_id,mode:b.mode,deadline:b.mode==='exam'&&b.timed===true?new Date(Date.now()+t.minutes*60000).toISOString():null}).select('id,started_at,deadline').single());
   return reply({attempt:a,shuffled:orders!==null,questions:presented.map((q:any)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:[]})),minutes:t.minutes,max_errors:t.max_errors,permissions:p});
  }
- if(['answer','finish','review','question','questions-batch','resume'].includes(b.action)){
+ if(['answer','finish','review','question','questions-batch','resume','practice-flashcard'].includes(b.action)){
   const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id,'Attempt denied');const {t,s,p:allowed}=await test(a.test_id);const version=a.test_revision??1;const saved=version!==(t.revision??1)?checked(await table('test_revisions').select('questions,max_errors').eq('test_id',t.id).eq('revision',version).single()):t;const original=saved.questions.map((x:any,i:number)=>{const latest=t.questions[i];return version!==(t.revision??1)&&sameLesson(x,latest)&&!(a.option_order?.[i]?.some((v:number,j:number)=>v!==j))?{...x,...(a.mode==='practice'?{teaching:latest.teaching}:{}),youtube_url:latest.youtube_url??'',...Object.fromEntries(videoKeys.map(l=>['youtube_'+l,latest['youtube_'+l]??'']))}:x;});const q=applyOrders(original,a.option_order);const p=languages(q,allowed);requireValue(p.es||p.en,'No permitted language for this test');
+  if(b.action==='practice-flashcard'){
+   requireValue(a.mode==='practice'&&!a.finished_at,'Flashcards are available only in active practice');
+   requireValue(!a.deadline||Date.now()<Date.parse(a.deadline),'Practice time expired');
+   const i=b.index;requireValue(Number.isInteger(i)&&i>=0&&i<q.length,'Invalid question');
+   const x=q[i];requireValue(Number.isInteger(x.correct)&&x.correct>=0&&x.correct<x.opts.length,'Correct answer unavailable');
+   return reply({permissions:p,question:{es:p.es?x.es:'',en:p.en?x.en:'',opts:x.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await images(x.imgs),correct:x.correct}});
+  }
   if(b.action==='resume'){
    const course=await get('courses',s.course_id);
    return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},shuffled:a.option_order!=null,mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
