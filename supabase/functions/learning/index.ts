@@ -23,12 +23,12 @@ Deno.serve(async req=>{
  const dgtRuntime=async(sid:string)=>{const r=checked(await admin.rpc('learn_dgt_runtime',{p_user:sid}));requireValue(r&&typeof r.enforced==='boolean'&&['en','es'].includes(r.language),'DGT language policy unavailable');return r;};
  let currentDgt:Promise<any>|undefined;
  const access=async(cid:string,describe=false)=>{
-  const course=await get('courses',cid);if(teacher)return {en:true,es:true};requireValue(course.active,'Course unavailable');
+  const course=await get('courses',cid);const mock_exam=course.code==='DGT-MOCK';if(teacher)return {en:true,es:true,mock_exam};requireValue(course.active,'Course unavailable');
   const direct=checked(await table('access').select('*').eq('user_id',user.id).eq('course_id',cid).maybeSingle());
   const expires_on=direct?.expires_on??policy?.default_expires_on??null;
   const expired=!!policy?.expiry_enabled&&!!expires_on&&madridToday()>expires_on;
   const reason=policy?.suspended_at?'Inactivity suspension':expired?'Course access expired':null;
-  const gate=async(p:any)=>{if(reason&&!describe)throw new Error(reason);const config=course.dgt_language_policy===true?await (currentDgt??=dgtRuntime(user.id)):null;return {...p,...(config?.enforced?{en:config.language==='en',es:config.language==='es',dgt_single:true}:{}),expires_on,reason};};
+  const gate=async(p:any)=>{if(reason&&!describe)throw new Error(reason);const config=course.dgt_language_policy===true?await (currentDgt??=dgtRuntime(user.id)):null;return {...p,mock_exam,...(config?.enforced?{en:config.language==='en',es:config.language==='es',dgt_single:true}:{}),expires_on,reason};};
   if(direct){requireValue(direct.enabled&&(direct.en||direct.es),'Course access blocked');return gate(direct);}
   const memberships=checked(await admin.from('chat_memberships').select('class_id,chat_classes!inner(archived)').eq('user_id',user.id).eq('chat_classes.archived',false));
   requireValue(memberships.length>0,'Course not assigned');
@@ -48,7 +48,7 @@ Deno.serve(async req=>{
  const sameLesson=(a:any,b:any)=>!!b&&JSON.stringify([a.es,a.en,a.opts,a.correct,a.imgs??[],a.refs??[],a.feedback_text??''])===JSON.stringify([b.es,b.en,b.opts,b.correct,b.imgs??[],b.refs??[],b.feedback_text??'']);
  const reference=async(q:any,sign=images,p:any={en:true,es:true})=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:'',...videoFields(q,p)});
  const publicTeaching=(q:any,reveal=true,p:any={})=>{try{const {titles,...content}=validateTeaching(q.teaching,q.opts.length);if(p.dgt_single)content.vocabulary=content.vocabulary.map((row:any[])=>[p.en?row[0]:'',p.es?row[1]:'',row[2],row[3]]);if(reveal)return content;const safe=(x:any)=>({title:x.title,question:x.question,options:x.options});return {...content,roman:safe(content.roman),urdu:safe(content.urdu)};}catch{return undefined;}};
- const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images)=>({es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...((reveal||showReference)&&q.teaching?{teaching:publicTeaching(q,reveal||teacher,p),...(teacher?{teachingCorrect:q.correct}:{})}:{}),...(showReference?await reference(q,sign,p):{})});
+ const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images,source=false)=>({...(source&&reveal&&typeof q.mock_source?.code==='string'&&/^T[1-9]\d*Q[1-9]\d*$/.test(q.mock_source.code)?{source_code:q.mock_source.code}:{}),es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...((reveal||showReference)&&q.teaching?{teaching:publicTeaching(q,reveal||teacher,p),...(teacher?{teachingCorrect:q.correct}:{})}:{}),...(showReference?await reference(q,sign,p):{})});
  // Batch signing avoids a separate storage request for each image; URLs remain private and expire.
  const batchQuestions=async(qs:any[],p:any,a:any)=>{
   const showReference=!!a.finished_at||a.mode==='practice';
@@ -61,7 +61,7 @@ Deno.serve(async req=>{
    requireValue(part.every(x=>signed.has(x)),'Missing signed image');
   }
   const sign=async(paths:string[]=[])=>paths.map(x=>{if(x.startsWith('https://'))return x;const url=signed.get(x);if(!url)throw new Error('Missing signed image');return url;});
-  return Promise.all(qs.map((q:any,i:number)=>clean(q,p,!!a.finished_at||a.mode==='practice'&&a.answers[i]!==undefined,showReference,sign)));
+  return Promise.all(qs.map((q:any,i:number)=>clean(q,p,!!a.finished_at||a.mode==='practice'&&a.answers[i]!==undefined,showReference,sign,!!a.finished_at)));
  };
  const touch=async(cid:string,p:any)=>{if(!teacher&&p.user_id)checked(await table('access').update({last_activity:new Date().toISOString()}).eq('user_id',user.id).eq('course_id',cid));};
  if(b.action==='home'){
@@ -75,7 +75,7 @@ Deno.serve(async req=>{
   return reply({sections,tests,statuses,permissions:{en:p.en,es:p.es,...(p.dgt_single?{dgt_single:true}:{})}});
  }
  if(b.action==='start'){
-  const {t,s,p:allowed}=await test(b.test);const p=languages(t.questions,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
+  const {t,s,p:allowed}=await test(b.test);requireValue(!allowed.mock_exam||(b.mode==='exam'&&b.timed===true),'Mock exams require timed exam mode');const p=languages(t.questions,allowed);requireValue(p.es||p.en,'No permitted language for this test');requireValue(['exam','practice'].includes(b.mode),'Invalid mode');await touch(s.course_id,p);
   const config=checked(await table('settings').select('shuffle_options,shuffle_practice,shuffle_exam,shuffle_teacher').single());
   const orders=b.mode==='exam'&&(!teacher||config.shuffle_teacher)&&config.shuffle_options&&config.shuffle_exam?makeOrders(t.questions):null;
   const presented=applyOrders(t.questions,orders);
@@ -93,11 +93,11 @@ Deno.serve(async req=>{
   }
   if(b.action==='resume'){
    const course=await get('courses',s.course_id);
-   return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},shuffled:a.option_order!=null,mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
+   return reply({attempt:{id:a.id,started_at:a.started_at,deadline:a.deadline},shuffled:a.option_order!=null,mode:a.mode,answers:a.answers,permissions:p,course:{id:course.id,name:course.name,code:course.code},test:{id:t.id,name:t.name,minutes:t.minutes,max_errors:saved.max_errors},questions:await batchQuestions(q,p,a),result:a.finished_at?{score:a.score,total:a.total,passed:a.passed,seconds:a.seconds}:null});
   }
   if(b.action==='questions-batch')return reply({questions:await batchQuestions(q,p,a),permissions:p,finished:!!a.finished_at});
-  if(b.action==='question'){const i=b.index;requireValue(Number.isInteger(i)&&i>=0&&i<q.length,'Invalid question');return reply({question:await clean(q[i],p,!!a.finished_at||a.mode==='practice'&&a.answers[i]!==undefined,!!a.finished_at||a.mode==='practice'),permissions:p});}
-  if(b.action==='review'){requireValue(a.finished_at,'Finish first');return reply({questions:await Promise.all(q.map((x:any)=>clean(x,p,true))),result:a});}
+  if(b.action==='question'){const i=b.index;requireValue(Number.isInteger(i)&&i>=0&&i<q.length,'Invalid question');return reply({question:await clean(q[i],p,!!a.finished_at||a.mode==='practice'&&a.answers[i]!==undefined,!!a.finished_at||a.mode==='practice',images,!!a.finished_at),permissions:p});}
+  if(b.action==='review'){requireValue(a.finished_at,'Finish first');return reply({questions:await Promise.all(q.map((x:any)=>clean(x,p,true,true,images,true))),result:a});}
   requireValue(!a.finished_at,'Attempt already finished');
   if(b.action==='answer'){
    requireValue(a.mode==='practice'||!a.deadline||Date.now()<=Date.parse(a.deadline),'Time expired');const i=b.index,v=b.value;requireValue(Number.isInteger(i)&&i>=0&&i<q.length&&Number.isInteger(v)&&v>=0&&v<q[i].opts.length,'Invalid answer');
@@ -106,7 +106,7 @@ Deno.serve(async req=>{
    return reply(a.mode==='practice'?{permissions:p,correct:q[i].correct,...(q[i].teaching?{teaching:publicTeaching(q[i],true,p)}:{}),...await reference(q[i],images,p)}:{ok:true,permissions:p});
   }
   const score=q.filter((x:any,i:number)=>a.answers[i]===x.correct).length;const now=Date.now();const result={score,total:q.length,passed:q.length-score<=saved.max_errors,seconds:Math.max(0,Math.floor((Math.min(now,a.deadline?Date.parse(a.deadline):now)-Date.parse(a.started_at))/1000)),finished_at:new Date(now).toISOString()};
-  checked(await table('attempts').update(result).eq('id',a.id).eq('answers',JSON.stringify(a.answers)).is('finished_at',null).select('id').single());return reply({permissions:p,result:{...a,...result},questions:await Promise.all(q.map((x:any)=>clean(x,p,true)))});
+  checked(await table('attempts').update(result).eq('id',a.id).eq('answers',JSON.stringify(a.answers)).is('finished_at',null).select('id').single());return reply({permissions:p,result:{...a,...result},questions:await Promise.all(q.map((x:any)=>clean(x,p,true,true,images,true)))});
  }
  requireValue(teacher,'Administrator required');
  if(b.action==='option-shuffle-settings'){
