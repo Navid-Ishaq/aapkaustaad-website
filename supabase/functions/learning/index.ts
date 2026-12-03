@@ -46,13 +46,13 @@ Deno.serve(async req=>{
  const videoFields=(q:any,p:any)=>Object.fromEntries(videoKeys.filter(l=>p[questionLang(l)]).map(l=>['youtube_'+l,dedicated(q['youtube_'+l])?q['youtube_'+l]:'']));
  const progress=(qs:any[])=>qs.map(q=>Object.fromEntries(videoKeys.map(l=>[l,videoAvailable(q,l)?dedicated(q['youtube_'+l]):null])));
  const sameLesson=(a:any,b:any)=>!!b&&JSON.stringify([a.es,a.en,a.opts,a.correct,a.imgs??[],a.refs??[],a.feedback_text??''])===JSON.stringify([b.es,b.en,b.opts,b.correct,b.imgs??[],b.refs??[],b.feedback_text??'']);
- const reference=async(q:any,sign=images,p:any={en:true,es:true})=>({refs:await sign(q.refs),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:'',...videoFields(q,p)});
+ const reference=async(q:any,sign=images,p:any={en:true,es:true})=>({refs:await sign(q.refs),...(Array.isArray(q.learning_imgs)&&q.learning_imgs.length?{learning_imgs:await sign(q.learning_imgs)}:{}),feedback_text:typeof q.feedback_text==='string'?q.feedback_text:'',youtube_url:typeof q.youtube_url==='string'&&validYoutube(q.youtube_url)?q.youtube_url:'',...videoFields(q,p)});
  const publicTeaching=(q:any,reveal=true,p:any={})=>{try{const {titles,...content}=validateTeaching(q.teaching,q.opts.length);if(p.dgt_single)content.vocabulary=content.vocabulary.map((row:any[])=>[p.en?row[0]:'',p.es?row[1]:'',row[2],row[3]]);if(reveal)return content;const safe=(x:any)=>({title:x.title,question:x.question,options:x.options});return {...content,roman:safe(content.roman),urdu:safe(content.urdu)};}catch{return undefined;}};
  const clean=async(q:any,p:any,reveal=false,showReference=reveal,sign=images,source=false)=>({...(source&&reveal&&typeof q.mock_source?.code==='string'&&/^T[1-9]\d*Q[1-9]\d*$/.test(q.mock_source.code)?{source_code:q.mock_source.code}:{}),es:p.es?q.es:'',en:p.en?q.en:'',opts:q.opts.map((o:any)=>[p.es?o[0]:'',p.en?o[1]:'']),imgs:await sign(q.imgs),...(reveal?{correct:q.correct}:{}),...((reveal||showReference)&&q.teaching?{teaching:publicTeaching(q,reveal||teacher,p),...(teacher?{teachingCorrect:q.correct}:{})}:{}),...(showReference?await reference(q,sign,p):{})});
  // Batch signing avoids a separate storage request for each image; URLs remain private and expire.
  const batchQuestions=async(qs:any[],p:any,a:any)=>{
   const showReference=!!a.finished_at||a.mode==='practice';
-  const paths=[...new Set<string>(qs.flatMap((q:any)=>[...(q.imgs??[]),...(showReference?(q.refs??[]):[])]).filter((x:string)=>!x.startsWith('https://')))];
+  const paths=[...new Set<string>(qs.flatMap((q:any)=>[...(q.imgs??[]),...(showReference?[...(q.refs??[]),...(Array.isArray(q.learning_imgs)?q.learning_imgs:[])]:[])]).filter((x:string)=>!x.startsWith('https://')))];
   const signed=new Map<string,string>();
   for(let i=0;i<paths.length;i+=100){
    const part=paths.slice(i,i+100);
@@ -178,7 +178,7 @@ Deno.serve(async req=>{
    if(revision!==(t.revision??1))imageQuestions=checked(await table('test_revisions').select('questions').eq('test_id',t.id).eq('revision',revision).single()).questions;
   }else requireValue(b.revision===t.revision,'Test changed during export; retry');
   const i=b.index,j=b.image,field=b.field;
-  requireValue(Number.isInteger(i)&&i>=0&&i<imageQuestions.length&&(field==='imgs'||field==='refs')&&Number.isInteger(j)&&j>=0,'Invalid image selection');
+  requireValue(Number.isInteger(i)&&i>=0&&i<imageQuestions.length&&(field==='imgs'||field==='refs'||field==='learning_imgs')&&Number.isInteger(j)&&j>=0,'Invalid image selection');
   const path=imageQuestions[i][field]?.[j];
   requireValue(typeof path==='string'&&path.length>0,'Invalid image path');
   let bytes:Uint8Array;
@@ -238,7 +238,7 @@ Deno.serve(async req=>{
    if(b.attempt!==undefined){const a=await get('attempts',b.attempt);requireValue(a.user_id===user.id&&a.test_id===t.id,'Attempt denied');const revision=a.test_revision??1;if(b.edited!==true&&revision!==(t.revision??1)){const old=checked(await table('test_revisions').select('questions').eq('test_id',t.id).eq('revision',revision).single());if(!old.questions[i]||!sameLesson(old.questions[i],current))return reply({error:'Question content has changed. Open the latest MCQ Editor to create its video.'},409);}}
    const history=checked(await table('test_revisions').select('revision,archived_at').eq('test_id',t.id).order('revision',{ascending:false}).limit(100));
    const s=await get('sections',t.section_id);
-   return reply({test:{id:t.id,name:t.name,course:s.course_id,section:t.section_id,total:t.questions.length,revision:t.revision},question:current,previews:{imgs:await images(current.imgs),refs:await images(current.refs)},history,videoProgress:progress(t.questions)});
+   return reply({test:{id:t.id,name:t.name,course:s.course_id,section:t.section_id,total:t.questions.length,revision:t.revision},question:current,previews:{imgs:await images(current.imgs),refs:await images(current.refs),learning_imgs:await images(current.learning_imgs)},history,videoProgress:progress(t.questions)});
   }
   if(b.revision!==t.revision)return reply({error:'This test was edited elsewhere. Reload before saving.'},409);
   let next:any;
@@ -255,8 +255,11 @@ Deno.serve(async req=>{
    requireValue(Number.isInteger(v.correct)&&v.correct>=0&&v.correct<opts.length,'Select correct answer');
    const paths=(list:any,old:string[]=[])=>{requireValue(Array.isArray(list)&&list.length<=Math.max(20,old.length),'Invalid images');return list.map((x:any)=>{requireValue(typeof x==='string'&&(old.includes(x)||(x.startsWith(`editor/${user.id}/`)&&/^[0-9a-f-]{36}\.jpg$/.test(x.split('/').pop()))),'Invalid image path');return x;});};
    const youtube_url=str(v.youtube_url??current.youtube_url??'',2048);requireValue(!youtube_url||validYoutube(youtube_url),'Enter a valid HTTPS YouTube video URL');
-    next={es,en,opts,correct:v.correct,imgs:paths(v.imgs,current.imgs),refs:paths(v.refs,current.refs),feedback_text:str(v.feedback_text??'',20000),...(youtube_url?{youtube_url}:{}),...videoFields(current,{en:true,es:true})};
+    const learningImgs=v.learning_imgs===undefined?current.learning_imgs:paths(v.learning_imgs,current.learning_imgs);
+    if(v.learning_imgs!==undefined)requireValue(learningImgs.length<=Math.max(5,current.learning_imgs?.length??0),'Up to five learning images per question');
+    next={es,en,opts,correct:v.correct,imgs:paths(v.imgs,current.imgs),refs:paths(v.refs,current.refs),...(learningImgs?.length?{learning_imgs:learningImgs}:{}),feedback_text:str(v.feedback_text??'',20000),...(youtube_url?{youtube_url}:{}),...videoFields(current,{en:true,es:true})};
     // Keep reviewed teaching material only if its source lesson is unchanged. Older versions retain it.
+    if(!sameLesson(current,next)&&next.learning_imgs?.length)requireValue(b.visual_review===true,'Review learning images against the updated lesson before saving');
     if(current.teaching&&sameLesson(current,next))next.teaching=current.teaching;
   }
   const qs=t.questions.slice();qs[i]=next;

@@ -28,10 +28,12 @@ for number,questions in source.items():
     for q in questions:
         assert isinstance(q['es'],str) and isinstance(q['en'],str) and len(q['opts'])>=2 and all(len(x)==2 and all(isinstance(t,str) for t in x) for x in q['opts']) and type(q['correct']) is int and 0<=q['correct']<len(q['opts'])
         assert isinstance(q.get('feedback_text',''),str)
+        assert isinstance(q.get('learning_imgs',[]),list) and len(q.get('learning_imgs',[]))<=5 and all(isinstance(x,str) for x in q.get('learning_imgs',[])), 'Invalid learning images'
     if find('learn_tests',section_id=sid,number=str(number)):
         print(f'Skipping existing Test {number}; no overwrite');continue
     for q in questions:
-        for field in ('imgs','refs'):
+        for field in ('imgs','refs','learning_imgs'):
+            if field=='learning_imgs' and field not in q:continue
             out=[]
             for src in q.get(field,[]):
                 if src.startswith('https://'):out.append(src);continue
