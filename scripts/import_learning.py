@@ -36,9 +36,21 @@ for number,questions in source.items():
             if field=='learning_imgs' and field not in q:continue
             out=[]
             for src in q.get(field,[]):
+                if src.startswith(('alnoor:svg:','alnoor:json:')):
+                    # Validate trusted backup code with the same renderer as the server.
+                    import subprocess
+                    subprocess.run(['node','--input-type=module','-e',"import {decodeVisual} from './learning/visual-code.js'; let s=''; for await (const c of process.stdin) s+=c; if(decodeVisual(s).path!==s) throw Error('Non-canonical visual');"],input=src,text=True,check=True,cwd=Path(__file__).resolve().parent.parent)
+                    out.append(src);continue
                 if src.startswith('https://'):out.append(src);continue
                 if not src.startswith('data:image/'):raise ValueError('Unsupported image source')
-                raw=base64.b64decode(src.split(',',1)[1],validate=True);im=Image.open(io.BytesIO(raw));im.thumbnail((1600,1600));buf=io.BytesIO();im.convert('RGB').save(buf,format='JPEG',quality=85,optimize=True);raw=buf.getvalue();path=hashlib.sha256(raw).hexdigest()+'.jpg'
+                raw=base64.b64decode(src.split(',',1)[1],validate=True)
+                if src.startswith('data:image/webp;base64,'):
+                    with Image.open(io.BytesIO(raw)) as im:
+                        if im.format!='WEBP' or len(raw)>2097152 or max(im.size)>1600:raise ValueError('Invalid WebP backup')
+                        im.verify()
+                    path=hashlib.sha256(raw).hexdigest()+'.webp'
+                    req('/storage/v1/object/alnoor-learning/'+path,'POST',raw,'image/webp',{'x-upsert':'true'});out.append(path);continue
+                im=Image.open(io.BytesIO(raw));im.thumbnail((1600,1600));buf=io.BytesIO();im.convert('RGB').save(buf,format='JPEG',quality=85,optimize=True);raw=buf.getvalue();path=hashlib.sha256(raw).hexdigest()+'.jpg'
                 req('/storage/v1/object/alnoor-learning/'+path,'POST',raw,'image/jpeg',{'x-upsert':'true'});out.append(path)
             q[field]=out
     req(rest+'learn_tests','POST',{'section_id':sid,'number':int(number),'name':f'Test {number}','minutes':a.minutes,'max_errors':a.max_errors,'published':a.publish,'questions':questions});print('Imported',number,'published' if a.publish else 'draft')

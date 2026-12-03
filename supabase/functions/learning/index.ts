@@ -1,3 +1,4 @@
+import {isVisualCode,decodeVisual,visualData} from './visual-code.js';
 import {validateTeaching} from './teaching.js';
 import {makeOrders,applyOrders} from './option-shuffle.js';
 import {madridToday,validDate} from '../_shared/enrollment.ts';
@@ -7,7 +8,7 @@ Deno.serve(async req=>{
  const {admin,user,profile,reply}=c; const teacher=profile.role==='admin';
  if(profile.must_change_password)return reply({error:'Change password first'},403);
  try{
- const raw=await req.text();requireValue(raw.length<=3000000,'Request too large');const b=JSON.parse(raw);requireValue(raw.length<=65536||b.action==='editor-upload'&&teacher,'Request too large');
+ const raw=await req.text();requireValue(raw.length<=3000000,'Request too large');const b=JSON.parse(raw);requireValue(raw.length<=65536||teacher&&(b.action==='editor-upload'||b.action==='editor-save'&&raw.length<=524288),'Request too large');
  const table=(n:string)=>admin.from('learn_'+n);
  const id=(v:unknown)=>{requireValue(uuid(v),'Invalid ID');return v as string;};
  const get=async(n:string,v:unknown)=>checked(await table(n).select('*').eq('id',id(v)).single());
@@ -36,7 +37,7 @@ Deno.serve(async req=>{
   const en=groups.some((g:any)=>g.en),es=groups.some((g:any)=>g.es);requireValue(en||es,'Course not assigned');return gate({en,es});
  };
  const test=async(tid:unknown)=>{const t=await get('tests',tid);const s=await get('sections',t.section_id);const p=await access(s.course_id);requireValue(teacher||t.published,'Test unavailable');return {t,s,p};};
- const images=async(a:string[]=[])=>Promise.all(a.map(async x=>{if(x.startsWith('https://'))return x;const r=checked(await admin.storage.from('alnoor-learning').createSignedUrl(x,3600));return r.signedUrl;}));
+ const images=async(a:string[]=[])=>Promise.all(a.map(async x=>{if(isVisualCode(x))return visualData(x);if(x.startsWith('https://'))return x;const r=checked(await admin.storage.from('alnoor-learning').createSignedUrl(x,3600));return r.signedUrl;}));
  const languages=(qs:any[],p:any)=>({...(p.dgt_single?{dgt_single:true}:{}),es:!!p.es&&qs.every(q=>!!q.es?.trim()&&q.opts.every((o:any)=>!!o[0]?.trim())),en:!!p.en&&qs.every(q=>!!q.en?.trim()&&q.opts.every((o:any)=>!!o[1]?.trim()))});
  const validYoutube=function(value: string){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname;const id=host==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(host)?(u.pathname==='/watch'?u.searchParams.get('v'):(/^\/(shorts|live)\//.test(u.pathname)?u.pathname.split('/')[2]:null)):null;return typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
  const dedicated=(v:unknown)=>{if(typeof v!=='string'||!v.trim()||v.length>2048||/[\u0000-\u0020\u007f]/.test(v.trim()))return false;try{const u=new URL(v.trim());return /^https?:\/\//i.test(v.trim())&&!!u.hostname&&!u.username&&!u.password&&(u.protocol==='https:'||u.protocol==='http:');}catch{return false;}};
@@ -52,7 +53,7 @@ Deno.serve(async req=>{
  // Batch signing avoids a separate storage request for each image; URLs remain private and expire.
  const batchQuestions=async(qs:any[],p:any,a:any)=>{
   const showReference=!!a.finished_at||a.mode==='practice';
-  const paths=[...new Set<string>(qs.flatMap((q:any)=>[...(q.imgs??[]),...(showReference?[...(q.refs??[]),...(Array.isArray(q.learning_imgs)?q.learning_imgs:[])]:[])]).filter((x:string)=>!x.startsWith('https://')))];
+  const paths=[...new Set<string>(qs.flatMap((q:any)=>[...(q.imgs??[]),...(showReference?[...(q.refs??[]),...(Array.isArray(q.learning_imgs)?q.learning_imgs:[])]:[])]).filter((x:string)=>!x.startsWith('https://')&&!isVisualCode(x)))];
   const signed=new Map<string,string>();
   for(let i=0;i<paths.length;i+=100){
    const part=paths.slice(i,i+100);
@@ -60,7 +61,7 @@ Deno.serve(async req=>{
    for(const row of rows){requireValue(!row.error&&typeof row.path==='string'&&typeof row.signedUrl==='string'&&!!row.signedUrl,'Image signing failed');signed.set(row.path,row.signedUrl);}
    requireValue(part.every(x=>signed.has(x)),'Missing signed image');
   }
-  const sign=async(paths:string[]=[])=>paths.map(x=>{if(x.startsWith('https://'))return x;const url=signed.get(x);if(!url)throw new Error('Missing signed image');return url;});
+  const sign=async(paths:string[]=[])=>paths.map(x=>{if(isVisualCode(x))return visualData(x);if(x.startsWith('https://'))return x;const url=signed.get(x);if(!url)throw new Error('Missing signed image');return url;});
   return Promise.all(qs.map((q:any,i:number)=>clean(q,p,!!a.finished_at||a.mode==='practice'&&a.answers[i]!==undefined,showReference,sign,!!a.finished_at)));
  };
  const touch=async(cid:string,p:any)=>{if(!teacher&&p.user_id)checked(await table('access').update({last_activity:new Date().toISOString()}).eq('user_id',user.id).eq('course_id',cid));};
@@ -181,6 +182,7 @@ Deno.serve(async req=>{
   requireValue(Number.isInteger(i)&&i>=0&&i<imageQuestions.length&&(field==='imgs'||field==='refs'||field==='learning_imgs')&&Number.isInteger(j)&&j>=0,'Invalid image selection');
   const path=imageQuestions[i][field]?.[j];
   requireValue(typeof path==='string'&&path.length>0,'Invalid image path');
+  if(isVisualCode(path))return reply({data:visualData(path)});
   let bytes:Uint8Array;
   if(/^https:\/\//i.test(path)){
    const u=new URL(path);
@@ -209,11 +211,16 @@ Deno.serve(async req=>{
   return reply({data:'data:'+mime+';base64,'+btoa(binary)});
  }
  if(b.action==='editor-upload'){
+  if(b.visual!==undefined){const v=decodeVisual(b.visual);return reply({path:v.path,url:visualData(v.path)});}
   requireValue(typeof b.image==='string'&&b.image.length<=2800000&&/^[A-Za-z0-9+/]+={0,2}$/.test(b.image),'Invalid image');
   const bytes=Uint8Array.from(atob(b.image),x=>x.charCodeAt(0));
-  requireValue(bytes.length>=4&&bytes.length<=2097152&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217,'JPEG required');
-  const path=`editor/${user.id}/${crypto.randomUUID()}.jpg`;
-  checked(await admin.storage.from('alnoor-learning').upload(path,bytes,{contentType:'image/jpeg',upsert:false}));
+  const format=b.format??'jpeg';requireValue(format==='jpeg'||format==='webp','Unsupported format');
+  const jpeg=bytes.length>=4&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+  const webp=bytes.length>=16&&String.fromCharCode(...bytes.subarray(0,4))==='RIFF'&&String.fromCharCode(...bytes.subarray(8,12))==='WEBP'&&new DataView(bytes.buffer).getUint32(4,true)===bytes.length-8&&['VP8 ','VP8L','VP8X'].includes(String.fromCharCode(...bytes.subarray(12,16)));
+  requireValue(bytes.length<=2097152&&(format==='jpeg'?jpeg:webp),'Invalid image format or size');
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const path=b.format===undefined?`editor/${user.id}/${crypto.randomUUID()}.jpg`:`editor/${user.id}/${hash}.${format==='jpeg'?'jpg':'webp'}`;
+  checked(await admin.storage.from('alnoor-learning').upload(path,bytes,{contentType:format==='jpeg'?'image/jpeg':'image/webp',upsert:b.format!==undefined}));
   return reply({path,url:(await images([path]))[0]});
  }
  if(b.action==='video-confirm'){
@@ -253,7 +260,7 @@ Deno.serve(async req=>{
    requireValue(Array.isArray(v.opts)&&v.opts.length>=2&&v.opts.length<=26,'2–26 options required');
    const opts=v.opts.map((o:any)=>{requireValue(Array.isArray(o)&&o.length===2,'Invalid option');const pair=[str(o[0],6000),str(o[1],6000)];requireValue((!es||pair[0])&&(!en||pair[1])&&(es||!pair[0])&&(en||!pair[1]),'Complete every option in each question language');return pair;});
    requireValue(Number.isInteger(v.correct)&&v.correct>=0&&v.correct<opts.length,'Select correct answer');
-   const paths=(list:any,old:string[]=[])=>{requireValue(Array.isArray(list)&&list.length<=Math.max(20,old.length),'Invalid images');return list.map((x:any)=>{requireValue(typeof x==='string'&&(old.includes(x)||(x.startsWith(`editor/${user.id}/`)&&/^[0-9a-f-]{36}\.jpg$/.test(x.split('/').pop()))),'Invalid image path');return x;});};
+   const paths=(list:any,old:string[]=[])=>{requireValue(Array.isArray(list)&&list.length<=Math.max(20,old.length),'Invalid images');return list.map((x:any)=>{if(isVisualCode(x)){const v=decodeVisual(x);requireValue(v.path===x,'Non-canonical visual');return x;}requireValue(typeof x==='string'&&(old.includes(x)||(x.startsWith(`editor/${user.id}/`)&&/^(?:[0-9a-f-]{36}\.jpg|[0-9a-f]{64}\.(?:jpg|webp))$/.test(x.split('/').pop()))),'Invalid image path');return x;});};
    const youtube_url=str(v.youtube_url??current.youtube_url??'',2048);requireValue(!youtube_url||validYoutube(youtube_url),'Enter a valid HTTPS YouTube video URL');
     const learningImgs=v.learning_imgs===undefined?current.learning_imgs:paths(v.learning_imgs,current.learning_imgs);
     if(v.learning_imgs!==undefined)requireValue(learningImgs.length<=Math.max(5,current.learning_imgs?.length??0),'Up to five learning images per question');

@@ -25,7 +25,7 @@ export function wrapText(ctx,value,width){
 export function snapshotFilename(test,index){return `AL-NOOR-Test-${String(test.number??test.name??'Question').replace(/[^a-z0-9_-]+/gi,'-')}-Q${String(index+1).padStart(2,'0')}.jpg`;}
 async function decode(src){const image=new Image();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{image.src='';reject(Error('Image decoding timed out'));},15000);image.onload=()=>{clearTimeout(timer);resolve();};image.onerror=()=>{clearTimeout(timer);reject(Error('Image cannot be decoded'));};image.src=src;});return image;}
 async function loadImage(src){
- if(/^data:image\/(jpeg|png|webp);base64,/i.test(src))return decode(src);
+ if(/^data:image\/(jpeg|png|webp|svg\+xml);base64,/i.test(src))return decode(src);
  const response=await fetch(src,{mode:'cors',credentials:'omit',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Image HTTP '+response.status);
  const blob=await response.blob();if(!blob.size||blob.size>10*1024*1024)throw Error('Invalid image size');const url=URL.createObjectURL(blob);try{return await decode(url);}finally{URL.revokeObjectURL(url);}
 }
