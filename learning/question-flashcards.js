@@ -37,5 +37,5 @@ export function openQuestionFlashcards({total,start,load,active,trigger,language
  function move(delta){const i=index+delta;if(!loading&&i>=0&&i<total)fetchCard(i);}
  d.addEventListener('keydown',e=>{e.stopPropagation();if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}else if(e.key==='Escape'){e.preventDefault();close();}});
  d.addEventListener('cancel',e=>{e.preventDefault();close();});d.addEventListener('close',()=>{serial++;d.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
- const full=document.fullscreenElement;const host=full&&full!==document.documentElement&&full.contains(trigger)?full:document.body;host.append(d);try{d.showModal();x.focus();fetchCard(index);}catch(e){d.remove();throw e;}
+ const full=document.fullscreenElement;const host=full&&full!==document.documentElement&&full.contains(trigger)?full:trigger.closest('dialog')||document.body;host.append(d);try{d.showModal();x.focus();fetchCard(index);}catch(e){d.remove();throw e;}
 }

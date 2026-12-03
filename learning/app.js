@@ -1,6 +1,6 @@
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4187c';
-import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41810';
+import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418101';
 import {mayTeach,correctIndex,buildClassChrome} from './live-class.js?v=41810';
 import {openAskAI,openDescription,openTeachingReference} from './smart-teaching.js?v=4187c';
 import {mountRoadmap} from './visual-roadmap.js?v=414';
@@ -9,8 +9,8 @@ let pendingCourseCode=null;
 import {mountLibraryTools} from './library-tools.js?v=4188';
 import {downloadQuestionJpg, sameVisibleQuestion} from './question-snapshot.js?v=4.9.5';
 import {openExportManager} from './export-manager.js?v=415';
-import {openMcqEditor} from './mcq-editor.js?v=41852';
-import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=41852';
+import {openMcqEditor} from './mcq-editor.js?v=418101';
+import {studentVideoLinks,studioButtons,openTeachingStudio,questionToolbox} from './video-studio.js?v=418101';
 import {coursePicker} from './course-picker.js?v=4188';
 import {chatConfig} from '../student-chat-config.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
@@ -153,6 +153,7 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
  }
 
  if(a.mode==='practice'&&!a.result){
+  if(!tevHas){for(const [letter,label] of [['T','Translation'],['E','Explanation'],['V','Vocabulary'],['P','Translation position'],['W','Word flashcards']]){const pending=el('button',letter,'tev-circle');pending.type='button';pending.disabled=true;pending.title=label+' · teaching content pending';pending.setAttribute('aria-label',pending.title);tevControls.append(pending);}}
   const qflash=button('Q',()=>openQuestionFlashcards({total:a.questions.length,start:i,trigger:qflash,languages:{en:!!a.en,es:!!a.es},active:()=>attempt===a&&!a.result&&a.mode==='practice',load:async j=>{const r=await api('practice-flashcard',{attempt:a.attempt.id,index:j});if(attempt!==a||a.result)return null;if(!await verifyAttemptLanguages(a,r.permissions))return null;return r.question;}}),'tev-circle');qflash.title='Question flashcards · reveal answers without submitting';qflash.setAttribute('aria-label',qflash.title);tevControls.append(qflash);
  }
  if(inClass){

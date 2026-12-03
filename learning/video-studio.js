@@ -1,4 +1,5 @@
 import {mountTeachingModes} from './teaching-modes.js?v=41852';
+import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=418101';
 import {renderTeaching} from './smart-teaching.js?v=4152';
 import {medicineDemo} from './medicine-demo.js?v=4152';
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
@@ -126,6 +127,8 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  }
  const translationQuick=studioTevControls.querySelector('button');
  if(translationQuick)translationQuick.after(answerQuick);else studioTevControls.append(answerQuick);
+ const flashQuestion=btn('Q',()=>openQuestionFlashcards({total:1,start:0,trigger:flashQuestion,languages:{en:lang==='en',es:lang==='es'},active:()=>d.open&&screen==='Q',load:async()=>({en:q.en,es:q.es,opts:q.opts,correct:q.correct,imgs:record.previews?.imgs||[]})}),'studio-quick-button');
+ flashQuestion.title='Question flashcard · current studio MCQ';flashQuestion.setAttribute('aria-label',flashQuestion.title);flashQuestion.disabled=!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.opts.length;studioTevControls.append(flashQuestion);
  quick.append(menuToggle,menu);
  shell.append(previous,next);
  setMenu(false);
@@ -177,5 +180,5 @@ const handleKey=e=>{const key=e.key.toLowerCase();
  return;
  }if(!['h','c','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='c')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
- stage.append(lesson,middle,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
+ stage.append(lesson,middle,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(d.querySelector('#alnoor-question-flashcards'))closeQuestionFlashcards();clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
 }
