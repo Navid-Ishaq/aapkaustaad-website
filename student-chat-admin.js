@@ -1,5 +1,5 @@
-import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4186';
-import {coursePicker} from './student-chat-courses.js?v=4187c';
+import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4188';
+import {coursePicker} from './student-chat-courses.js?v=4188';
 // All account reads/changes go through the authenticated, server-authorized Edge Function.
 export function createAdminTools({edge,getClasses,status,element,button}) {
  const $=id=>document.getElementById(id);
@@ -8,6 +8,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
  const searchInput=$('sc-student-search'),searchNote=$('sc-student-search-note');
  const deleteDialog=$('delete-dialog');
  function openDeletion(data){deletion=data;$('delete-confirm-form').reset();$('delete-error').textContent='';const account=data.kind==='account';$('delete-title').textContent=account?'Delete '+(data.p.role==='admin'?'Teacher Admin':'student')+' account':'Delete class history';$('delete-description').textContent=account?data.p.display_name+' · '+data.p.email:data.preview.class_name;$('delete-detail').textContent=account?'Login, profile and class memberships will be removed. Existing messages stay as '+(data.p.role==='admin'?'Former teacher':'Former student')+'.':data.preview.count+' messages before '+data.preview.before_date+' at 00:00 Europe/Madrid will be deleted. The selected date and later messages stay.';if(data.kind==='class'){$('delete-title').textContent='Delete class permanently';$('delete-description').textContent=data.preview.class_name;$('delete-detail').textContent='This class, '+data.preview.members+' memberships and all '+data.preview.count+' messages with their media will be permanently removed. Student accounts will remain. Type DELETE to confirm.';}deleteDialog.showModal();$('delete-word').focus();}
+ $('delete-x').onclick=()=>$('delete-cancel').click();
  $('delete-cancel').onclick=()=>{if(!deleteBusy)deleteDialog.close();};
  deleteDialog.addEventListener('cancel',e=>{if(deleteBusy)e.preventDefault();});
  deleteDialog.addEventListener('close',()=>{deletion=null;$('delete-confirm-form').reset();});
@@ -28,6 +29,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
   $('edit-confirm-wrap').hidden=kind!=='password';$('edit-confirm').required=kind==='password';$('edit-help').textContent=kind==='password'?'Use 8–128 characters with uppercase, lowercase, number and symbol. You can change your password anytime from your account.':kind==='email'?'This changes the login email directly. Verify the spelling before saving.':'Existing messages keep the name recorded when they were sent.';
   dialog.showModal();input.focus();
  }
+ $('edit-x').onclick=()=>$('edit-cancel').click();
  $('edit-cancel').onclick=()=>{if(!saveBusy)dialog.close();};
  dialog.addEventListener('cancel',e=>{if(saveBusy)e.preventDefault();});
  dialog.addEventListener('close',()=>{$('account-edit-form').reset();edit=null;});
@@ -43,7 +45,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
   const assigned=new Set(memberships.filter(m=>m.user_id===p.id).map(m=>m.class_id));
   const trigger=element('button',countLabel(),'sc-class-trigger');trigger.type='button';trigger.setAttribute('aria-label','Classes for '+p.display_name);trigger.setAttribute('aria-expanded','false');
   const pop=element('div',undefined,'sc-class-popover');pop.setAttribute('popover','auto');pop.id='classes-'+p.id;trigger.setAttribute('aria-controls',pop.id);
-  pop.append(element('strong','Assign classes'),element('p','Tick to add · untick to remove','sc-muted'));
+  const close=element('button','×','alnoor-dialog-x');close.type='button';close.setAttribute('aria-label','Close class assignments');close.onclick=()=>pop.hidePopover();const head=element('div',undefined,'alnoor-panel-head');head.append(element('strong','Assign classes'),close);pop.append(head,element('p','Tick to add · untick to remove','sc-muted'));
   function countLabel(){return assigned.size+' '+(assigned.size===1?'class':'classes')+' ▾';}
   const choices=getClasses().filter(c=>!c.archived||assigned.has(c.id));
   if(!choices.length)pop.append(element('p','Create a class first.','sc-muted'));
@@ -53,7 +55,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
     catch(e){input.checked=!next;status(e.message||'Membership change failed',true);}finally{input.disabled=false;trigger.disabled=false;}
    };
   }
-  $('student-chat').append(pop);
+  const done=element('button','Close','alnoor-panel-done');done.type='button';done.onclick=()=>pop.hidePopover();pop.append(done);$('student-chat').append(pop);
   trigger.onclick=()=>{if(pop.matches(':popover-open')){pop.hidePopover();return;}closePopovers();const r=trigger.getBoundingClientRect();const width=Math.min(350,window.innerWidth-24);pop.style.width=width+'px';pop.style.left=Math.max(12,Math.min(r.left,window.innerWidth-width-12))+'px';const below=window.innerHeight-r.bottom-16;pop.style.top=(below>=180?r.bottom+6:Math.max(12,r.top-Math.min(320,r.top-16)))+'px';pop.style.maxHeight=Math.max(140,Math.min(320,below>=180?below:r.top-24))+'px';pop.showPopover();};
   pop.addEventListener('toggle',()=>trigger.setAttribute('aria-expanded',String(pop.matches(':popover-open'))));return trigger;
  }

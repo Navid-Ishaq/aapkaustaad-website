@@ -1,3 +1,4 @@
+import {smartConfirm,smartNotice,smartPrompt} from '../smart-dialog.js?v=4188';
 // Admin-only UI; every operation is independently authorized by the learning endpoint.
 export function mountLibraryTools({p,l,d,c,el,add,button,check,select,api,adminPanel}) {
  const selected=new Set(), checks=new Map();
@@ -17,7 +18,7 @@ export function mountLibraryTools({p,l,d,c,el,add,button,check,select,api,adminP
    const preview=await api('test-history-preview',{course:c.id,tests:ids});
    if(preview.active_exams)throw Error(`${preview.active_exams} active exam(s). Finish them before clearing history.`);
    if(deleting&&preview.count)throw Error('Clear attempt history before deleting selected tests.');
-   if(!deleting&&!preview.count){alert('No attempt history to clear.');return;}
+   if(!deleting&&!preview.count){await smartNotice('No attempt history to clear.');return;}
    const names=l.tests.filter(t=>ids.includes(t.id)).map(t=>t.name).join(', ');
    const dlg=document.createElement('dialog');dlg.style.cssText='width:min(520px,90vw);border:1px solid #d9e3ed;border-radius:16px;padding:24px;color:#18344e;background:white';
    const heading=el('h2',deleting?'Delete selected tests?':'Clear attempt history?');heading.style.color='#a43730';
@@ -26,15 +27,15 @@ export function mountLibraryTools({p,l,d,c,el,add,button,check,select,api,adminP
    const instruction=el('p','To confirm, copy and paste the word DELETE below.');
    const copy=el('button','Copy DELETE');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText('DELETE');copy.textContent='Copied DELETE';}catch{instruction.textContent='Clipboard unavailable. Type DELETE below.';input.focus();}};
    const cancel=el('button','Cancel'), remove=el('button',deleting?'Delete permanently':'Clear history');remove.disabled=true;remove.style.cssText='background:#a43730;color:white';
-   const bar=add(el('div',undefined,'bar'),cancel,remove);dlg.append(heading,info,instruction,add(el('div',undefined,'bar'),copy,input),bar);document.body.append(dlg);
+   const bar=add(el('div',undefined,'bar'),cancel,remove);const head=el('div',undefined,'alnoor-panel-head');const x=el('button','×','alnoor-dialog-x');x.type='button';x.setAttribute('aria-label','Cancel deletion');x.onclick=()=>dlg.close('cancel');head.append(heading,x);dlg.append(head,info,instruction,add(el('div',undefined,'bar'),copy,input),bar);document.body.append(dlg);
    const approved=await new Promise(resolve=>{input.oninput=()=>remove.disabled=input.value!=='DELETE';cancel.onclick=()=>dlg.close('cancel');remove.onclick=()=>dlg.close('delete');dlg.onclose=()=>{resolve(dlg.returnValue==='delete');dlg.remove()};dlg.showModal();input.focus()});
    if(!approved)return;
-   const result=await api(deleting?'test-delete':'test-history-clear',{course:c.id,tests:ids,expected:preview.count,confirm:'DELETE'});alert(`${result.deleted} ${deleting?'test':'attempt'}(s) deleted.`);await adminPanel();
+   const result=await api(deleting?'test-delete':'test-history-clear',{course:c.id,tests:ids,expected:preview.count,confirm:'DELETE'});await smartNotice(`${result.deleted} ${deleting?'test':'attempt'}(s) deleted.`,{kind:'success'});await adminPanel();
   }finally{refresh()}return;
- }if(!confirm(`${operation.toUpperCase()} ${ids.length} test(s)?`))return;apply.disabled=true;try{const r=await api('library-batch',{course:c.id,tests:ids,operation,destination:['move','copy','share'].includes(operation)?destination:null});alert(`${r.affected} test(s) updated.`);await adminPanel()}finally{refresh()}},'primary');
+ }if(!await smartConfirm(`${operation.toUpperCase()} ${ids.length} test(s)?`))return;apply.disabled=true;try{const r=await api('library-batch',{course:c.id,tests:ids,operation,destination:['move','copy','share'].includes(operation)?destination:null});await smartNotice(`${r.affected} test(s) updated.`,{kind:'success'});await adminPanel()}finally{refresh()}},'primary');
  op.onchange=refresh;dest.onchange=updateCollections;collection.onchange=refresh;
  box.append(el('h3','Test library management'),add(el('div',undefined,'bar'),all,count,op),destinations,apply,message);
  const tg=el('div',undefined,'grid');
- for(const t of l.tests){const pick=check(t.name,false,v=>{if(v)selected.add(t.id);else selected.delete(t.id);refresh()});checks.set(t.id,pick.querySelector('input'));const badge=el('small',t.link_group?'Linked test':'Independent test');tg.append(add(el('div',undefined,'panel'),pick,badge,button('Rename',async()=>{const n=prompt('Test display name',t.name);if(n?.trim()){await api('test-rename',{test:t.id,name:n});await adminPanel()}}),check('Published',t.published,async v=>{await api('publish',{test:t.id,published:v});await adminPanel()})))}
+ for(const t of l.tests){const pick=check(t.name,false,v=>{if(v)selected.add(t.id);else selected.delete(t.id);refresh()});checks.set(t.id,pick.querySelector('input'));const badge=el('small',t.link_group?'Linked test':'Independent test');tg.append(add(el('div',undefined,'panel'),pick,badge,button('Rename',async()=>{const n=await smartPrompt('Test display name',t.name);if(n?.trim()){await api('test-rename',{test:t.id,name:n});await adminPanel()}}),check('Published',t.published,async v=>{await api('publish',{test:t.id,published:v});await adminPanel()})))}
  box.append(tg);p.append(box);updateCollections();
 }

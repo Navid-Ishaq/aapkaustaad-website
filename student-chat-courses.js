@@ -1,4 +1,4 @@
-import {smartConfirm} from './smart-dialog.js?v=4186';
+import {smartConfirm} from './smart-dialog.js?v=4188';
 // Course permissions use the authenticated Learning function, never a browser service key.
 export function coursePicker(p,{edge,status,element}){
  const trigger=element('button','Manage ▾','sc-class-trigger sc-course-trigger');trigger.type='button';trigger.setAttribute('aria-label','Courses for '+p.display_name);
@@ -27,14 +27,14 @@ export function coursePicker(p,{edge,status,element}){
    }
    if(!courses.length)list.append(element('p','No courses available. Create a course in Learning Administration.'));
    const cancel=element('button','Cancel'),save=element('button','Save course access','sc-course-save');cancel.type=save.type='button';let busy=false;
-   cancel.onclick=()=>dialog.close();dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+   const close=element('button','×','alnoor-dialog-x');close.type='button';close.setAttribute('aria-label','Close course permissions');const dirty=()=>[...state].some(([id,v])=>['enabled','en','es','expires_on'].some(k=>v[k]!==originals.get(id)[k]));let closing=false;const requestClose=async()=>{if(busy||restore.disabled||closing)return;closing=true;try{if(dirty()&&!await smartConfirm('Discard unsaved course access changes?',{title:'Discard changes?',confirmText:'Discard changes',kind:'warning'}))return;if(dialog.open&&!busy&&!restore.disabled)dialog.close();}finally{closing=false;}};cancel.onclick=requestClose;close.onclick=requestClose;dialog.addEventListener('cancel',e=>{e.preventDefault();requestClose();});
    dialog.addEventListener('close',()=>{dialog.remove();trigger.disabled=false;});
    save.onclick=async()=>{if(busy||!trigger.isConnected||!dialog.isConnected)return;error.textContent='';const changes=[];for(const [course,v] of state){const old=originals.get(course);if(v.enabled&&!v.en&&!v.es){error.textContent='Select at least one language for each enabled course.';return;}if(['enabled','en','es','expires_on'].some(k=>v[k]!==old[k]))changes.push({course,...v});}
     if(!changes.length){dialog.close();return;}busy=true;save.disabled=cancel.disabled=true;const previous=controls.map(x=>x.disabled);controls.forEach(x=>x.disabled=true);
     try{await edge('learning',{action:'student-courses-save',student:p.id,changes});const n=[...state.values()].filter(x=>x.enabled).length;trigger.textContent=n+' '+(n===1?'course':'courses')+' added ▾';dialog.close();status('Course access saved for '+p.display_name+'.');}
     catch(e){error.textContent=e.message||'Could not save course access.';}finally{busy=false;save.disabled=cancel.disabled=false;controls.forEach((x,i)=>x.disabled=previous[i]);}
    };
-   const actions=element('div',undefined,'sc-course-actions');actions.append(cancel,save);dialog.append(heading,intro,notice,policyText,restore,list,error,actions);document.getElementById('student-chat').append(dialog);dialog.showModal();
+   const actions=element('div',undefined,'sc-course-actions');actions.append(cancel,save);const head=element('div',undefined,'alnoor-panel-head');head.append(heading,close);dialog.append(head,intro,notice,policyText,restore,list,error,actions);document.getElementById('student-chat').append(dialog);dialog.showModal();
    const n=courses.filter(c=>c.enabled).length;trigger.textContent=n+' '+(n===1?'course':'courses')+' added ▾';
   }catch(e){dialog?.remove();trigger.disabled=false;status(e.message||'Could not load courses.',true);}
  };

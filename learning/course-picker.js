@@ -1,3 +1,4 @@
+import {smartConfirm} from '../smart-dialog.js?v=4188';
 // Course permissions use the authenticated Learning function, never a browser service key.
 export function coursePicker(p,{edge,status,element}){
  const trigger=element('button','Manage courses ▾','sc-course-trigger');trigger.type='button';trigger.setAttribute('aria-label','Courses for '+p.display_name);
@@ -15,7 +16,7 @@ export function coursePicker(p,{edge,status,element}){
    const list=element('div',undefined,'sc-course-list');const error=element('p','','sc-course-error');error.setAttribute('role','alert');
    const controls=[];
    const policy=data.policy;const policyText=element('p',policy.suspended_at?'Learning suspended for inactivity.':'Learning active · Last access: '+new Date(policy.last_learning_at).toLocaleString(),'sc-course-note');
-   const restore=element('button','Restore learning activity');restore.type='button';restore.hidden=!policy.suspended_at;restore.onclick=async()=>{if(!confirm('Restore learning activity? Course expiry and master access are not changed.'))return;restore.disabled=true;try{await edge('learning',{action:'student-learning-restore',student:p.id});policyText.textContent='Inactivity suspension restored. New inactivity period started.';restore.hidden=true;status('Learning activity restored.');}catch(e){error.textContent=e.message;}finally{restore.disabled=false;}};
+   const restore=element('button','Restore learning activity');restore.type='button';restore.hidden=!policy.suspended_at;restore.onclick=async()=>{if(restore.disabled)return;restore.disabled=true;if(!await smartConfirm('Course expiry and master access are not changed.',{title:'Restore learning activity?',confirmText:'Restore activity'})||!dialog.open||!trigger.isConnected){restore.disabled=false;return;}try{await edge('learning',{action:'student-learning-restore',student:p.id});policyText.textContent='Inactivity suspension restored. New inactivity period started.';restore.hidden=true;status('Learning activity restored.');}catch(e){error.textContent=e.message;}finally{restore.disabled=false;}};
    for(const c of courses){
     const item=element('section',undefined,'sc-course-item');const v=state.get(c.id);const top=element('label',undefined,'sc-course-name');const enabled=element('input');enabled.type='checkbox';enabled.checked=v.enabled;enabled.disabled=!c.active;
     top.append(enabled,element('strong',c.name+(c.active?'':' · Archived')));item.append(top,element('small',c.source,'sc-muted'));
@@ -26,14 +27,14 @@ export function coursePicker(p,{edge,status,element}){
    }
    if(!courses.length)list.append(element('p','No courses available. Create a course in Learning Administration.'));
    const cancel=element('button','Cancel'),save=element('button','Save course access','sc-course-save');cancel.type=save.type='button';let busy=false;
-   cancel.onclick=()=>dialog.close();dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+   const close=element('button','×','alnoor-dialog-x');close.type='button';close.setAttribute('aria-label','Close course permissions');const dirty=()=>[...state].some(([id,v])=>['enabled','en','es','expires_on'].some(k=>v[k]!==originals.get(id)[k]));let closing=false;const requestClose=async()=>{if(busy||restore.disabled||closing)return;closing=true;try{if(dirty()&&!await smartConfirm('Discard unsaved course access changes?',{title:'Discard changes?',confirmText:'Discard changes',kind:'warning'}))return;if(dialog.open&&!busy&&!restore.disabled)dialog.close();}finally{closing=false;}};cancel.onclick=requestClose;close.onclick=requestClose;dialog.addEventListener('cancel',e=>{e.preventDefault();requestClose();});
    dialog.addEventListener('close',()=>{dialog.remove();trigger.disabled=false;});
    save.onclick=async()=>{if(busy||!trigger.isConnected||!dialog.isConnected)return;error.textContent='';const changes=[];for(const [course,v] of state){const old=originals.get(course);if(v.enabled&&!v.en&&!v.es){error.textContent='Select at least one language for each enabled course.';return;}if(['enabled','en','es','expires_on'].some(k=>v[k]!==old[k]))changes.push({course,...v});}
     if(!changes.length){dialog.close();return;}busy=true;save.disabled=cancel.disabled=true;const previous=controls.map(x=>x.disabled);controls.forEach(x=>x.disabled=true);
     try{await edge('learning',{action:'student-courses-save',student:p.id,changes});const n=[...state.values()].filter(x=>x.enabled).length;trigger.textContent=n+' '+(n===1?'course':'courses')+' added ▾';dialog.close();status('Course access saved for '+p.display_name+'.');}
     catch(e){error.textContent=e.message||'Could not save course access.';}finally{busy=false;save.disabled=cancel.disabled=false;controls.forEach((x,i)=>x.disabled=previous[i]);}
    };
-   const actions=element('div',undefined,'sc-course-actions');actions.append(cancel,save);dialog.append(heading,intro,notice,policyText,restore,list,error,actions);document.body.append(dialog);dialog.showModal();
+   const actions=element('div',undefined,'sc-course-actions');actions.append(cancel,save);const head=element('div',undefined,'alnoor-panel-head');head.append(heading,close);dialog.append(head,intro,notice,policyText,restore,list,error,actions);document.body.append(dialog);dialog.showModal();
    const n=courses.filter(c=>c.enabled).length;trigger.textContent=n+' '+(n===1?'course':'courses')+' added ▾';
   }catch(e){dialog?.remove();trigger.disabled=false;status(e.message||'Could not load courses.',true);}
  };
