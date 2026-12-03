@@ -65,7 +65,6 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
  }
  function languageCell(p){
   const cell=element('td',undefined,'se-language-cell');
-  if(p.dgt_eligible!==true){cell.append(element('span','—','sc-muted'));cell.title='No assigned active DGT course';return cell;}
   const select=element('select',undefined,'se-language-select');select.setAttribute('aria-label','DGT language for '+p.display_name);
   const options=[['','Not set'],['en','English'],['es','Spanish']];
   for(const [value,label] of options){const option=element('option',label);option.value=value;option.disabled=value==='';select.append(option);}
@@ -74,7 +73,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
    const next=select.value;if(!['en','es'].includes(next)||next===current){select.value=current;return;}
    const ticket=version;select.disabled=true;
    try{
-    const confirmed=await smartConfirm('Change '+p.display_name+' to '+(next==='en'?'English':'Spanish')+' across assigned DGT courses? Existing course access, expiry and results stay unchanged.',{title:'Change DGT language?',kind:'policy',confirmText:'Confirm change'});
+    const confirmed=await smartConfirm('Change '+p.display_name+' to '+(next==='en'?'English':'Spanish')+' as the account DGT language? This applies to current and future assigned DGT courses. Course access, expiry and results stay unchanged.',{title:'Change DGT language?',kind:'policy',confirmText:'Confirm change'});
     if(!confirmed||ticket!==version||!select.isConnected)return;
     const result=await edge('chat-admin',{action:'dgt-language-save',user_id:p.id,language:next,expected_language:configured});
     if(result?.data?.dgt_language!==next)throw Error('Language save not confirmed. Refresh the directory.');

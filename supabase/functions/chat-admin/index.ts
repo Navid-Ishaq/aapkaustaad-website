@@ -16,7 +16,11 @@ async function dgtDirectory(admin:any,ids:string[]){
  const state=new Map<string,{eligible:boolean,language:DgtLanguage|null}>();
  if(!ids.length)return state;
  const courses=checked(await admin.from('learn_courses').select('id,active,dgt_language_policy').eq('active',true).eq('dgt_language_policy',true)) as any[];
- if(!courses.length)return state;
+ if(!courses.length){
+  const policies=checked(await admin.from('learn_student_policy').select('user_id,dgt_language').in('user_id',ids)) as any[];
+  for(const sid of ids){const language=policies.find(p=>p.user_id===sid)?.dgt_language;state.set(sid,{eligible:false,language:validDgtLanguage(language)?language:null});}
+  return state;
+ }
  const courseIds=courses.map(c=>c.id);
  const [direct,members,policies]=await Promise.all([
   admin.from('learn_access').select('user_id,course_id,enabled,en,es').in('user_id',ids).in('course_id',courseIds).then((r:any)=>checked(r) as any[]),
@@ -111,8 +115,7 @@ Deno.serve(async req=>{
   const p=await managedTarget();requireValue(p.role==='student','Student required');
   requireValue(validDgtLanguage(b.language)&&(b.expected_language===null||validDgtLanguage(b.expected_language)),'Choose English or Spanish');
   const sid=b.user_id;const state=(await dgtDirectory(admin,[sid])).get(sid);
-  requireValue(state?.eligible,'No assigned active DGT course. Refresh the directory.');
-  requireValue(state.language===b.expected_language,'Language changed elsewhere. Refresh the directory.');
+  requireValue((state?.language??null)===b.expected_language,'Language changed elsewhere. Refresh the directory.');
   const changed=await admin.rpc('learn_dgt_set_language',{p_user:sid,p_expected:b.expected_language,p_language:b.language});
   if(changed.error){const allowed=['Finish the active DGT exam before changing the language.','Language changed elsewhere. Refresh the directory.'];return reply({error:allowed.includes(changed.error.message)?changed.error.message:'Language save failed. Refresh the directory and try again.'},400);}
   requireValue(changed.data?.dgt_language===b.language,'Language save not confirmed. Refresh the directory.');
@@ -155,6 +158,7 @@ Deno.serve(async req=>{
   if(!teacher){
    enrollmentGroups=ids.length?checked(await admin.from('learn_groups').select('course_id,en,es').in('class_id',ids)):[];
    const grants=dgtGrants(welcomeCourses,courseRows,enrollmentGroups);
+   dgtLanguage=requestedDgtLanguage??'en';
    if(grants.length){
     // Legacy clients that do not send the new field retain a deterministic single-language default.
     dgtLanguage=requestedDgtLanguage??(grants.some(x=>x.en)?'en':'es');
