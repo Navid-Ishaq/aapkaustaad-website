@@ -2,6 +2,37 @@ import {madridToday,validDate,addMonths} from '../_shared/enrollment.ts';
 import {context,checked,requireValue,strong,uuid} from '../_shared/security.ts';
 import {collectMedia} from '../_shared/media-gc.ts';
 const validEmail=(v:unknown):v is string=>typeof v==='string'&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+// R4.18.7B: configure account language only. Runtime enforcement belongs to C.
+type DgtLanguage='en'|'es';
+const validDgtLanguage=(v:unknown):v is DgtLanguage=>v==='en'||v==='es';
+function dgtGrants(courses:any[],direct:any[],groups:any[]){
+ return courses.filter(c=>c.active===true&&c.dgt_language_policy===true).flatMap(c=>{
+  const a=direct.find(x=>x.course_id===c.id);const g=groups.filter(x=>x.course_id===c.id);
+  const en=a?!!a.enabled&&!!a.en:g.some(x=>!!x.en),es=a?!!a.enabled&&!!a.es:g.some(x=>!!x.es);
+  return en||es?[{course_id:c.id,en,es}]:[];
+ });
+}
+async function dgtDirectory(admin:any,ids:string[]){
+ const state=new Map<string,{eligible:boolean,language:DgtLanguage|null}>();
+ if(!ids.length)return state;
+ const courses=checked(await admin.from('learn_courses').select('id,active,dgt_language_policy').eq('active',true).eq('dgt_language_policy',true)) as any[];
+ if(!courses.length)return state;
+ const courseIds=courses.map(c=>c.id);
+ const [direct,members,policies]=await Promise.all([
+  admin.from('learn_access').select('user_id,course_id,enabled,en,es').in('user_id',ids).in('course_id',courseIds).then((r:any)=>checked(r) as any[]),
+  admin.from('chat_memberships').select('user_id,class_id,chat_classes!inner(archived)').in('user_id',ids).eq('chat_classes.archived',false).then((r:any)=>checked(r) as any[]),
+  admin.from('learn_student_policy').select('user_id,dgt_language').in('user_id',ids).then((r:any)=>checked(r) as any[]),
+ ]);
+ const classes=[...new Set(members.map(m=>m.class_id))];
+ const groups=classes.length?checked(await admin.from('learn_groups').select('class_id,course_id,en,es').in('class_id',classes).in('course_id',courseIds)) as any[]:[];
+ for(const sid of ids){
+  const assigned=new Set(members.filter(m=>m.user_id===sid).map(m=>m.class_id));
+  const eligible=dgtGrants(courses,direct.filter(x=>x.user_id===sid),groups.filter(g=>assigned.has(g.class_id))).length>0;
+  const language=policies.find(p=>p.user_id===sid)?.dgt_language;
+  state.set(sid,{eligible,language:validDgtLanguage(language)?language:null});
+ }
+ return state;
+}
 Deno.serve(async req=>{
  const c=await context(req);if(c.early)return c.early;
  const {admin,user,profile,reply}=c;
@@ -71,7 +102,21 @@ Deno.serve(async req=>{
    return {...p,email:auth.data.user.email||'',is_owner:p.id===ownerId};
   }));
   const memberships=visible.length?checked(await admin.from('chat_memberships').select('*').in('user_id',visible.map(p=>p.id))):[];
-  return reply({data:{is_owner:isOwner,accounts,memberships,has_more:people.length>25,total:response.count}});
+  const dgt=b.kind==='students'?await dgtDirectory(admin,visible.map(p=>p.id)):new Map<string,{eligible:boolean,language:DgtLanguage|null}>();
+  const dgtPolicyActive=b.kind==='students'?checked(await admin.from('learn_settings').select('dgt_language_enforced').single()).dgt_language_enforced===true:false;
+  const accountRows=b.kind==='students'?accounts.map(p=>({...p,dgt_policy_active:dgtPolicyActive,dgt_eligible:dgt.get(p.id)?.eligible===true,dgt_language:dgt.get(p.id)?.language??null})):accounts;
+  return reply({data:{is_owner:isOwner,accounts:accountRows,memberships,has_more:people.length>25,total:response.count}});
+ }
+ case 'dgt-language-save':{
+  const p=await managedTarget();requireValue(p.role==='student','Student required');
+  requireValue(validDgtLanguage(b.language)&&(b.expected_language===null||validDgtLanguage(b.expected_language)),'Choose English or Spanish');
+  const sid=b.user_id;const state=(await dgtDirectory(admin,[sid])).get(sid);
+  requireValue(state?.eligible,'No assigned active DGT course. Refresh the directory.');
+  requireValue(state.language===b.expected_language,'Language changed elsewhere. Refresh the directory.');
+  const changed=await admin.rpc('learn_dgt_set_language',{p_user:sid,p_expected:b.expected_language,p_language:b.language});
+  if(changed.error){const allowed=['Finish the active DGT exam before changing the language.','Language changed elsewhere. Refresh the directory.'];return reply({error:allowed.includes(changed.error.message)?changed.error.message:'Language save failed. Refresh the directory and try again.'},400);}
+  requireValue(changed.data?.dgt_language===b.language,'Language save not confirmed. Refresh the directory.');
+  target=sid;result={dgt_language:changed.data.dgt_language};break;
  }
  case 'create-class':
  case 'rename-class':{
@@ -88,14 +133,15 @@ Deno.serve(async req=>{
   const teacher=b.action==='create-teacher';requireValue(!teacher||isOwner,'Only the owner can create Teacher Admins');
   requireValue(typeof b.name==='string'&&b.name.trim().length>0&&b.name.trim().length<=80,'Name must contain 1â€“80 characters');
   requireValue(validEmail(b.email),'Valid email required');requireValue(strong(b.password),'Use 8â€“128 characters with uppercase, lowercase, number and symbol');
-  let ids:string[]=[];let expiry:string|null=null;let courseRows:any[]=[];let welcomeCourses:any[]=[];let inactivityDays=7;
+  let ids:string[]=[];let expiry:string|null=null;let courseRows:any[]=[];let welcomeCourses:any[]=[];let inactivityDays=7;let requestedDgtLanguage:DgtLanguage|null=null;let dgtLanguage:DgtLanguage|null=null;let enrollmentGroups:any[]=[];
   if(!teacher){
    const e=b.enrollment??{duration:3,courses:[]};const today=madridToday();requireValue(e&&typeof e==='object','Invalid enrollment');
+   requireValue(e.dgt_language==null||validDgtLanguage(e.dgt_language),'Invalid DGT language');requestedDgtLanguage=e.dgt_language??null;
    if(e.duration==='custom'){requireValue(validDate(e.expires_on)&&e.expires_on>=today,'Invalid expiry date');expiry=e.expires_on;}
    else{requireValue([2,3,4].includes(e.duration),'Choose 2, 3, 4 months or a custom date');expiry=addMonths(today,e.duration);}
    requireValue(Array.isArray(e.courses)&&e.courses.length<=100,'Invalid courses');const selected=new Set<string>();
    for(const x of e.courses){requireValue(x&&uuid(x.course)&&!selected.has(x.course)&&typeof x.en==='boolean'&&typeof x.es==='boolean'&&(x.en||x.es),'Invalid course or languages');selected.add(x.course);courseRows.push({course_id:x.course,en:x.en,es:x.es,enabled:true,expires_on:expiry});}
-   const courses=checked(await admin.from('learn_courses').select('id,name,code').eq('active',true));requireValue(courseRows.every(x=>courses.some((c:any)=>c.id===x.course_id)),'Course unavailable');
+   const courses=checked(await admin.from('learn_courses').select('id,name,code,active,dgt_language_policy').eq('active',true));requireValue(courseRows.every(x=>courses.some((c:any)=>c.id===x.course_id)),'Course unavailable');
    const settings=checked(await admin.from('learn_settings').select('inactivity_days,auto_block,expiry_enabled').single());inactivityDays=settings.auto_block?settings.inactivity_days:0;
    welcomeCourses=courses;
   }
@@ -106,6 +152,16 @@ Deno.serve(async req=>{
    if(ids.length){const classes=checked(await admin.from('chat_classes').select('id').in('id',ids).eq('archived',false));
    requireValue(classes&&classes.length===ids.length,'Some classes are unavailable');}
   }
+  if(!teacher){
+   enrollmentGroups=ids.length?checked(await admin.from('learn_groups').select('course_id,en,es').in('class_id',ids)):[];
+   const grants=dgtGrants(welcomeCourses,courseRows,enrollmentGroups);
+   if(grants.length){
+    // Legacy clients that do not send the new field retain a deterministic single-language default.
+    dgtLanguage=requestedDgtLanguage??(grants.some(x=>x.en)?'en':'es');
+    const marked=new Set(welcomeCourses.filter(c=>c.dgt_language_policy===true).map(c=>c.id));
+    for(const row of courseRows)if(marked.has(row.course_id)){row.en=dgtLanguage==='en';row.es=dgtLanguage==='es';}
+   }
+  }
   const {data,error}=await admin.auth.admin.createUser({email:b.email.trim(),password:b.password,email_confirm:true});
   requireValue(!error&&data.user,'Account could not be created. Check the email/password; an account may already exist.');
   target=data.user.id;
@@ -113,10 +169,14 @@ Deno.serve(async req=>{
    checked(await admin.from('chat_profiles').insert({id:target,display_name:b.name.trim(),role:teacher?'admin':'student',must_change_password:false}));
    if(ids.length)checked(await admin.from('chat_memberships').insert(ids.map(class_id=>({class_id,user_id:target}))));
    if(!teacher&&expiry){
-    checked(await admin.from('learn_student_policy').insert({user_id:target,default_expires_on:expiry}));
+    checked(await admin.from('learn_student_policy').insert({user_id:target,default_expires_on:expiry,...(dgtLanguage?{dgt_language:dgtLanguage}:{})}));
     if(courseRows.length)checked(await admin.from('learn_access').insert(courseRows.map(x=>({...x,user_id:target}))));
-    const groups=ids.length?checked(await admin.from('learn_groups').select('course_id,en,es').in('class_id',ids)):[];
-    welcomeCourses=welcomeCourses.flatMap(c=>{const direct=courseRows.find(x=>x.course_id===c.id);const g=groups.filter((x:any)=>x.course_id===c.id);const en=direct?direct.en:g.some((x:any)=>x.en),es=direct?direct.es:g.some((x:any)=>x.es);return en||es?[{...c,en,es}]:[];});
+    welcomeCourses=welcomeCourses.flatMap(c=>{
+     const direct=courseRows.find(x=>x.course_id===c.id);const g=enrollmentGroups.filter((x:any)=>x.course_id===c.id);
+     const en=direct?direct.en:g.some((x:any)=>x.en),es=direct?direct.es:g.some((x:any)=>x.es);
+     if(!en&&!es)return [];
+     return [{...c,en:c.dgt_language_policy===true&&dgtLanguage?dgtLanguage==='en':en,es:c.dgt_language_policy===true&&dgtLanguage?dgtLanguage==='es':es}];
+    });
    }
   }catch(error){await admin.from('chat_profiles').update({active:false}).eq('id',target);await admin.auth.admin.deleteUser(target);throw error;}
   result={id:target,...(expiry?{expires_on:expiry,courses:welcomeCourses,inactivity_days:inactivityDays}:{})};break;

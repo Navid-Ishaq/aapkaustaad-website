@@ -1,5 +1,5 @@
-import {smartConfirm,smartPrompt} from './smart-dialog.js?v=4186';
-import {coursePicker} from './student-chat-courses.js?v=4186';
+import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4186';
+import {coursePicker} from './student-chat-courses.js?v=4187c';
 // All account reads/changes go through the authenticated, server-authorized Edge Function.
 export function createAdminTools({edge,getClasses,status,element,button}) {
  const $=id=>document.getElementById(id);
@@ -44,7 +44,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
   const trigger=element('button',countLabel(),'sc-class-trigger');trigger.type='button';trigger.setAttribute('aria-label','Classes for '+p.display_name);trigger.setAttribute('aria-expanded','false');
   const pop=element('div',undefined,'sc-class-popover');pop.setAttribute('popover','auto');pop.id='classes-'+p.id;trigger.setAttribute('aria-controls',pop.id);
   pop.append(element('strong','Assign classes'),element('p','Tick to add · untick to remove','sc-muted'));
-  function countLabel(){return assigned.size+' '+(assigned.size===1?'class':'classes')+' added ▾';}
+  function countLabel(){return assigned.size+' '+(assigned.size===1?'class':'classes')+' ▾';}
   const choices=getClasses().filter(c=>!c.archived||assigned.has(c.id));
   if(!choices.length)pop.append(element('p','Create a class first.','sc-muted'));
   for(const c of choices){const label=element('label',undefined,'sc-class-choice');const input=element('input');input.type='checkbox';input.checked=assigned.has(c.id);input.setAttribute('aria-label',c.name+' for '+p.display_name);label.append(input,element('span',c.name+(c.archived?' · Archived':'')));pop.append(label);
@@ -63,18 +63,39 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
    catch(e){checkbox.checked=!next;status(e.message||'Access change failed',true);}finally{checkbox.disabled=false;}
   };return wrap;
  }
+ function languageCell(p){
+  const cell=element('td',undefined,'se-language-cell');
+  if(p.dgt_eligible!==true){cell.append(element('span','—','sc-muted'));cell.title='No assigned active DGT course';return cell;}
+  const select=element('select',undefined,'se-language-select');select.setAttribute('aria-label','DGT language for '+p.display_name);
+  const options=[['','Not set'],['en','English'],['es','Spanish']];
+  for(const [value,label] of options){const option=element('option',label);option.value=value;option.disabled=value==='';select.append(option);}
+  let configured=['en','es'].includes(p.dgt_language)?p.dgt_language:null;let current=configured??(p.dgt_policy_active===true?'en':'');select.value=current;select.disabled=p.dgt_policy_active!==true;if(select.disabled)select.title='DGT policy activation pending';
+  select.onchange=async()=>{
+   const next=select.value;if(!['en','es'].includes(next)||next===current){select.value=current;return;}
+   const ticket=version;select.disabled=true;
+   try{
+    const confirmed=await smartConfirm('Change '+p.display_name+' to '+(next==='en'?'English':'Spanish')+' across assigned DGT courses? Existing course access, expiry and results stay unchanged.',{title:'Change DGT language?',kind:'policy',confirmText:'Confirm change'});
+    if(!confirmed||ticket!==version||!select.isConnected)return;
+    const result=await edge('chat-admin',{action:'dgt-language-save',user_id:p.id,language:next,expected_language:configured});
+    if(result?.data?.dgt_language!==next)throw Error('Language save not confirmed. Refresh the directory.');
+    current=next;configured=next;p.dgt_language=next;status('DGT language saved for '+p.display_name+'.');
+   }catch(e){if(ticket===version)await smartNotice(e.message||'Language change failed.',{title:'Language policy',kind:'policy'});}
+   finally{select.value=current;select.disabled=false;}
+  };
+  cell.append(select);return cell;
+ }
  function renderAccounts(container,accounts,memberships,kind,hasMore,page,total=null){
   if(kind==='students'){closePopovers();document.querySelectorAll('.sc-class-popover').forEach(p=>p.remove());}
   container.replaceChildren();const table=element('table',undefined,'sc-account-table'+(kind==='students'?' sc-course-table':''));table.setAttribute('aria-label',kind==='teachers'?'Teacher Admin accounts':'Student accounts');const head=element('thead'),hr=element('tr');
-  for(const title of ['Name','Email','Password',kind==='teachers'?'Role':'Classes',...(kind==='students'?['Courses']:[]),kind==='teachers'?'Admin access':'Chat access','Actions'])hr.append(element('th',title));head.append(hr);const body=element('tbody');
+  for(const title of ['Name','Email','Password',kind==='teachers'?'Role':'Classes',...(kind==='students'?['Courses','Language']:[]),kind==='teachers'?'Admin access':'Chat access','Actions'])hr.append(element('th',title));head.append(hr);const body=element('tbody');
   for(const p of accounts){const row=element('tr');row.dataset.accountId=p.id;
    const name=element('td'),email=element('td'),password=element('td'),classes=element('td'),access=element('td');
    if(p.is_owner){name.append(element('strong',p.display_name));email.append(element('span',p.email));password.append(element('span','Use Change password','sc-muted'));classes.append(element('span','Owner','sc-owner-badge'));access.append(element('span','Protected','sc-enabled'));}
    else{name.append(button(p.display_name,()=>openEditor(p,'name'),'sc-text-edit'));email.append(button(p.email||'Set email',()=>openEditor(p,'email'),'sc-text-edit'));password.append(button('Reset password',()=>openEditor(p,'password'),'sc-small-button'));classes.append(kind==='teachers'?element('span','Teacher Admin','sc-muted'):classPicker(p,memberships));access.append(accessControl(p));}
    const actions=element('td');if(p.is_owner)actions.append(element('span','—','sc-muted'));else{const menu=element('select');menu.className='sc-account-actions';menu.setAttribute('aria-label','Actions for '+p.display_name);const placeholder=element('option','Actions ▾');placeholder.value='';const remove=element('option','Delete account…');remove.value='delete';menu.append(placeholder,remove);menu.onchange=()=>{if(menu.value==='delete')openDeletion({kind:'account',p});menu.value='';};actions.append(menu);}
-   row.append(name,email,password,classes);if(kind==='students'){const courses=element('td');courses.append(coursePicker(p,{edge,status,element}));row.append(courses);}row.append(access,actions);body.append(row);
+   row.append(name,email,password,classes);if(kind==='students'){const courses=element('td');courses.append(coursePicker(p,{edge,status,element}));row.append(courses,languageCell(p));}row.append(access,actions);body.append(row);
   }
-  if(!accounts.length){const row=element('tr'),cell=element('td','No '+(kind==='teachers'?'Teacher Admins':'students')+' on this page.');cell.colSpan=kind==='students'?7:6;row.append(cell);body.append(row);}
+  if(!accounts.length){const row=element('tr'),cell=element('td','No '+(kind==='teachers'?'Teacher Admins':'students')+' on this page.');cell.colSpan=kind==='students'?8:6;row.append(cell);body.append(row);}
   table.append(head,body);const scroll=element('div',undefined,'sc-table-scroll');scroll.append(table);container.append(scroll);
   const pager=element('div',undefined,'sc-pager');const prev=button('Previous',async()=>{if(kind==='students'){studentPage--;await loadStudents();}else{teacherPage--;await load();}});prev.disabled=page===0;const next=button('Next',async()=>{if(kind==='students'){studentPage++;await loadStudents();}else{teacherPage++;await load();}});next.disabled=!hasMore;pager.append(prev,element('span','Page '+(page+1)+(kind==='students'&&Number.isInteger(total)?' / '+Math.max(1,Math.ceil(total/25)):''),'sc-muted'),next);container.append(pager);
  }

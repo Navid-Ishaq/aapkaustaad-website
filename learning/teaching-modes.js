@@ -1,4 +1,4 @@
-import {openVocabularyFlashcards} from './vocabulary-flashcards.js?v=41852';
+import {openVocabularyFlashcards} from './vocabulary-flashcards.js?v=4187c';
 // R4.18: read-only presentation of existing teaching content.
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const textOK=v=>typeof v==='string'&&v.trim().length>0;
@@ -14,7 +14,7 @@ export function teachingModes(q,{allowExplanation=true}={}){
  const d=q?.teaching,n=q?.opts?.length;
  const translation=Number.isInteger(n)&&n>=2&&['urdu','roman'].every(k=>textOK(d?.[k]?.question)&&Array.isArray(d[k].options)&&d[k].options.length===n&&d[k].options.every(textOK));
  const explanation=allowExplanation&&translation&&['urdu','roman'].every(k=>textOK(d[k].title)&&Array.isArray(d[k].explanation)&&d[k].explanation.length===3&&d[k].explanation.every(textOK)&&textOK(d[k].remember));
- const vocabulary=translation&&Array.isArray(d.vocabulary)&&d.vocabulary.length>0&&d.vocabulary.every(r=>Array.isArray(r)&&r.length===4&&r.every(textOK));
+ const vocabulary=translation&&Array.isArray(d.vocabulary)&&d.vocabulary.length>0&&d.vocabulary.every(r=>Array.isArray(r)&&r.length===4&&r.every(v=>typeof v==='string')&&textOK(r[2])&&textOK(r[3])&&(textOK(r[0])||textOK(r[1])));
  return {T:!!translation,E:!!explanation,V:!!vocabulary};
 }
 function languageNode(tag,text,key,cls){const n=node(tag,text,cls);n.lang=key==='urdu'?'ur':'ur-Latn';n.dir=key==='urdu'?'rtl':'ltr';return n;}
@@ -25,8 +25,8 @@ export function teachingView(q,mode){const d=q.teaching,wrap=node('section',unde
   for(const key of ['urdu','roman']){const t=d[key],section=languageNode('section',undefined,key,'tev-explanation tev-'+key),ol=node('ol');section.append(node('h3',key==='urdu'?'سمجھنے کی بات':'Samajhne ki baat'));t.explanation.forEach(s=>ol.append(node('li',s)));section.append(ol,node('p',t.remember,'tev-remember'));wrap.append(section);}
  }else if(mode==='V'){
   const h=node('h2','Important Vocabulary · اہم الفاظ','tev-heading'),scroll=node('div',undefined,'tev-table-scroll'),table=node('table',undefined,'tev-table'),head=node('thead'),body=node('tbody'),row=node('tr');
-  for(const t of ['English','Español','Roman Urdu','اردو']){const th=node('th',t);th.scope='col';row.append(th);}head.append(row);
-  d.vocabulary.forEach(r=>{const tr=node('tr');r.forEach((v,i)=>{const td=node('td',v);if(i===3){td.dir='rtl';td.lang='ur';}if(i===2)td.lang='ur-Latn';tr.append(td);});body.append(tr);});table.append(head,body);scroll.append(table);wrap.append(h,scroll);
+  const columns=[0,1,2,3].filter(i=>d.vocabulary.every(r=>textOK(r[i])));for(const i of columns){const th=node('th',['English','Español','Roman Urdu','اردو'][i]);th.scope='col';row.append(th);}head.append(row);
+  d.vocabulary.forEach(r=>{const tr=node('tr');columns.forEach(i=>{const td=node('td',r[i]);if(i===3){td.dir='rtl';td.lang='ur';}if(i===2)td.lang='ur-Latn';tr.append(td);});body.append(tr);});table.append(head,body);scroll.append(table);wrap.append(h,scroll);
  }return wrap;
 }
 export function mountTeachingModes({q,controls,question,options,normal,alternate,onMode,allowExplanation=true,buttonClass='tev-circle',initial='',positionKey='studio',flashLanguages={en:true,es:true}}){

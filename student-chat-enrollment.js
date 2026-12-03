@@ -67,10 +67,46 @@ export function enrollmentTools({edge,status,element}){
  const $=id=>document.getElementById(id);let ready=false,config=null;const list=$('enrollment-courses');
  const update=()=>{const duration=$('enrollment-duration').value;const custom=duration==='custom';$('enrollment-custom').hidden=!custom;const date=$('enrollment-date');date.required=custom;date.disabled=!custom;date.min=madridToday();$('enrollment-preview').textContent='Valid until: '+fmt(custom?date.value:addMonths(madridToday(),Number(duration)));};
  $('enrollment-duration').onchange=update;$('enrollment-date').oninput=update;update();
- function renderCourses(courses){const previous=new Map([...list.querySelectorAll('[data-course]')].map(x=>[x.dataset.course,[...x.querySelectorAll('input')].map(y=>y.checked)]));list.replaceChildren();for(const c of courses){const row=element('div');row.dataset.course=c.id;const saved=previous.get(c.id)||[false,true,true];for(const [i,label] of [c.name,'English','Spanish'].entries()){const wrap=element('label');const input=element('input');input.type='checkbox';input.defaultChecked=i!==0;input.checked=saved[i];wrap.append(input,document.createTextNode(' '+label+' '));row.append(wrap);}list.append(row);}}
+ function renderCourses(courses){
+  const previous=new Map([...list.querySelectorAll('[data-course]')].map(x=>[x.dataset.course,[...x.querySelectorAll('input')].map(y=>y.checked)]));
+  const previousLanguage=list.querySelector('select[data-dgt-language]')?.value;
+  const language=previousLanguage==='es'?'es':'en';
+  list.replaceChildren();
+  const syncLanguage=value=>{for(const select of list.querySelectorAll('select[data-dgt-language]'))select.value=value;};
+  let hasDgt=false;
+  for(const c of courses){
+   const row=element('div',undefined,'se-course-row');row.dataset.course=c.id;
+   const saved=previous.get(c.id)||[false,true,true];
+   const name=element('label',undefined,'se-course-name');const selected=element('input');selected.type='checkbox';selected.checked=!!saved[0];name.append(selected,document.createTextNode(' '+c.name));row.append(name);
+   const langs=element('div',undefined,'se-course-languages');
+   if(c.dgt_language_policy===true){
+    hasDgt=true;row.dataset.dgt='true';const select=element('select');select.dataset.dgtLanguage='true';select.setAttribute('aria-label','DGT language for '+c.name);
+    for(const [value,label] of [['en','English'],['es','Spanish']]){const option=element('option',label);option.value=value;option.defaultSelected=value==='en';select.append(option);}
+    select.value=language;select.onchange=()=>syncLanguage(select.value);langs.append(select);
+   }else{
+    for(const [i,label] of ['English','Spanish'].entries()){const wrap=element('label');const input=element('input');input.type='checkbox';input.defaultChecked=true;input.checked=saved[i+1]??true;wrap.append(input,document.createTextNode(' '+label+' '));langs.append(wrap);}
+   }
+   row.append(langs);list.append(row);
+  }
+  if(hasDgt)list.append(element('p','One DGT language per student. Driving course languages stay synchronized, including class-based access. Course selection remains independent.','sc-muted se-dgt-note'));
+ }
  async function load(){ready=false;const data=await edge('learning',{action:'enrollment-settings'});config=data.settings;renderCourses(data.courses);$('enrollment-inactive').checked=config.auto_block;$('enrollment-expiry').checked=config.expiry_enabled;$('enrollment-days').value=config.inactivity_days;ready=true;update();}
  $('enrollment-policy-save').onclick=async()=>{const btn=$('enrollment-policy-save');btn.disabled=true;try{const days=Number($('enrollment-days').value);if(!Number.isInteger(days)||days<1||days>365)throw Error('Choose 1–365 days.');await edge('learning',{action:'enrollment-settings-save',auto_block:$('enrollment-inactive').checked,expiry_enabled:$('enrollment-expiry').checked,inactivity_days:days});await load();status('Learning access policy saved. Existing inactivity suspensions require manual restoration.');}catch(e){status(e.message,true);}finally{btn.disabled=false;}};
- function values(){if(!ready)throw Error('Enrollment settings not loaded. Reload administration.');const d=$('enrollment-duration').value;const courses=[...list.querySelectorAll('[data-course]')].flatMap(x=>{const [selected,en,es]=[...x.querySelectorAll('input')].map(y=>y.checked);if(selected&&!en&&!es)throw Error('Select a language for every selected course.');return selected?[{course:x.dataset.course,en,es}]:[];});return {duration:d==='custom'?d:Number(d),expires_on:d==='custom'?$('enrollment-date').value:undefined,courses};}
+ function values(){
+  if(!ready)throw Error('Enrollment settings not loaded. Reload administration.');
+  const d=$('enrollment-duration').value;
+  const selectors=[...list.querySelectorAll('select[data-dgt-language]')];
+  const dgt_language=selectors[0]?.value??null;
+  if(selectors.length&&(!['en','es'].includes(dgt_language)||selectors.some(x=>x.value!==dgt_language)))throw Error('Choose one consistent DGT language.');
+  const courses=[...list.querySelectorAll('[data-course]')].flatMap(x=>{
+   const [selected,originalEn,originalEs]=[...x.querySelectorAll('input')].map(y=>y.checked);
+   const en=x.dataset.dgt==='true'?dgt_language==='en':originalEn;
+   const es=x.dataset.dgt==='true'?dgt_language==='es':originalEs;
+   if(selected&&!en&&!es)throw Error('Select a language for every selected course.');
+   return selected?[{course:x.dataset.course,en,es}]:[];
+  });
+  return {duration:d==='custom'?d:Number(d),expires_on:d==='custom'?$('enrollment-date').value:undefined,courses,dgt_language};
+ }
  function reset(){ready=false;config=null;list.replaceChildren();$('enrollment-welcome').close();}
  function welcome({name,email,password,data,popup}){
   popup?.close();const dialog=$('enrollment-welcome'),editor=$('enrollment-message'),preview=$('enrollment-rich-preview'),link=$('enrollment-gmail'),feedback=$('enrollment-copy-status');

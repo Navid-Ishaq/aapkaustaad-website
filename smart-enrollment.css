@@ -10,3 +10,17 @@
 #student-chat #student-form .se-validity-row p{margin:0}
 #student-chat #student-form .se-validity>label{margin-top:8px}
 @media(max-width:720px){#student-chat #student-form .se-row{grid-template-columns:minmax(0,1fr);gap:10px}#student-chat #student-form .se-row>fieldset{height:auto}}
+/* R4.18.7B: scoped DGT enrollment and student directory layout. */
+#student-chat #enrollment-courses .se-course-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:6px 0}
+#student-chat #enrollment-courses .se-course-name{display:flex;align-items:center;gap:6px;min-width:0;margin:0;overflow-wrap:anywhere}
+#student-chat #enrollment-courses .se-course-languages{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#student-chat #enrollment-courses .se-course-languages label{margin:0;white-space:nowrap}
+#student-chat #enrollment-courses select[data-dgt-language]{width:118px;min-width:0;max-width:100%;margin:0;padding:6px 9px;border:1px solid #9acdc5;border-radius:7px;background:#fff;color:#075f5c;font-weight:600}
+#student-chat #enrollment-courses .se-dgt-note{padding:9px 10px;margin:8px 0 0;background:#e8f5f2;border-radius:6px;border-left:3px solid #087d76;font-size:12px;line-height:1.45}
+#student-chat #admin-students .sc-course-table{table-layout:auto;min-width:1000px;width:100%}
+#student-chat #admin-students .sc-course-table th,#student-chat #admin-students .sc-course-table td{padding:8px 7px!important}
+#student-chat #admin-students .sc-course-table th:nth-child(4),#student-chat #admin-students .sc-course-table th:nth-child(5),#student-chat #admin-students .sc-course-table th:nth-child(6),#student-chat #admin-students .sc-course-table th:nth-child(8){width:1%!important;white-space:nowrap}
+#student-chat #admin-students .sc-course-table .sc-class-trigger,#student-chat #admin-students .sc-course-table .sc-course-trigger,#student-chat #admin-students .sc-course-table .sc-account-actions,#student-chat #admin-students .se-language-select{width:auto;min-width:0;max-width:128px;min-height:34px;font-size:12px;padding:5px 8px;white-space:nowrap}
+#student-chat #admin-students .se-language-select{min-width:92px;margin:0;border:1px solid #9acdc5;border-radius:7px;color:#075f5c;background:#f0faf7;font-weight:600}
+#student-chat #admin-students .se-language-cell{white-space:nowrap}
+@media(max-width:420px){#student-chat #enrollment-courses .se-course-row{gap:6px;grid-template-columns:minmax(0,1fr) auto}#student-chat #enrollment-courses select[data-dgt-language]{width:99px}}

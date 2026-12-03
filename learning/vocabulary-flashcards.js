@@ -1,9 +1,9 @@
 // R4.18.5: read-only vocabulary presentation, scoped keyboard navigation.
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 export function openVocabularyFlashcards(rows,languages,trigger){
- if(document.querySelector('.alnoor-word-flashcards[open]')||!Array.isArray(rows)||!rows.length||!rows.every(r=>Array.isArray(r)&&r.length===4&&r.every(v=>typeof v==='string'&&v.trim())))return;
+ if(document.querySelector('.alnoor-word-flashcards[open]')||!Array.isArray(rows)||!rows.length||!rows.every(r=>Array.isArray(r)&&r.length===4&&r.every(v=>typeof v==='string')))return;
  const fields=[['English','en','word-en',0],['Español','es','word-es',1],['Roman Urdu','ur-Latn','word-roman',2],['اردو','ur','word-urdu',3]].filter((f,i)=>i>1||languages[f[1]]===true);
- if(fields.length<3)return;
+ if(fields.length<3||!rows.every(r=>fields.every(f=>r[f[3]].trim())))return;
  const d=node('dialog',undefined,'alnoor-word-flashcards');d.setAttribute('aria-label','AL-NOOR vocabulary flashcards');
  const header=node('div',undefined,'word-flash-header'),title=node('strong','AL NOOR · Vocabulary Flashcards'),count=node('span');count.setAttribute('aria-live','polite');
  const btn=(label,fn,aria)=>{const b=node('button',label);b.type='button';b.setAttribute('aria-label',aria||label);b.onclick=fn;return b;};

@@ -1,7 +1,7 @@
 import {communicationTools} from './student-chat-communication.js?v=4.9.4';
 let communication;
 import {saveNavigation,readNavigation,clearNavigation} from './student-chat-navigation-restore.js?v=4.8.5';
-import {enrollmentTools} from './student-chat-enrollment.js?v=4.8.3';
+import {enrollmentTools} from './student-chat-enrollment.js?v=4187b';
 let enrollment;
 import {setupChatView} from './student-chat-view.js?v=4.9.6';
 import { setupComposer, firstLink } from './student-chat-composer.js';
@@ -10,7 +10,7 @@ let linkPreviews;
 import { setupAdminNavigation } from './student-chat-navigation.js?v=3.2';
 import { createMediaTools } from './student-chat-media.js';
 let mediaTools;
-import { createAdminTools } from './student-chat-admin.js?v=4186';
+import { createAdminTools } from './student-chat-admin.js?v=4187c';
 let adminTools;
 import { chatConfig } from './student-chat-config.js';
 const $=id=>document.getElementById(id);
