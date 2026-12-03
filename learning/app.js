@@ -27,7 +27,7 @@ function learningAlert(message){
  if(!d.open)d.showModal();
 }
 async function run(fn){if(busy)return;busy=true;$('status').classList.remove('course-success');$('status').textContent='';try{await fn()}catch(e){learningAlert(e.message)}finally{busy=false}}
-function clear(){closeQuestionFlashcards();clearLiveClass(attempt);closeTestDialog();view.classList.remove('test-active-view');forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
+function clear(){closeCourseSwitcher();closeQuestionFlashcards();clearLiveClass(attempt);closeTestDialog();view.classList.remove('test-active-view');forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
 // Keep only navigation preferences and the attempt identifier in tab storage.
 const resumeKey='alnoor-learning-resume-v1';
 let resumeUser=null;
@@ -45,6 +45,57 @@ function testDialog(title,message,action,label,summary=false){
  const grid=el('div',undefined,'test-summary-grid');a.questions.forEach((_,i)=>{const done=Number.isInteger(a.answers[i]);const b=button(String(i+1),async()=>{closeTestDialog();if(attempt===a)await showQuestion(i);},done?'answered':'test-unanswered');b.setAttribute('aria-label','Question '+(i+1)+(done?', answered':', unanswered'));grid.append(b)});d.append(grid,el('p',left?'You have '+left+' unanswered questions. Unanswered questions count as incorrect if you submit.':'All questions have been answered.',left?'test-warning':'muted'));}
  const back=button('Back to Test',()=>closeTestDialog());const submit=button(label,async()=>{closeTestDialog();if(attempt===a&&! (summary&&a.result))await action();},'primary');d.append(add(el('div',undefined,'test-dialog-actions'),back,submit));d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();back.focus();
 }
+// R4.19.2: course-local test navigation, using the existing authorized library.
+function closeCourseSwitcher(){const d=document.getElementById('alnoor-course-switcher');if(d){if(d.open)d.close();d.remove();}}
+async function openCourseSwitcher(a,trigger){
+ if(attempt!==a||!course?.id)return;
+ const c=course,rect=trigger.getBoundingClientRect();
+ const l=await api('library',{course:c.id});
+ if(attempt!==a||course?.id!==c.id)return;
+ if(!Array.isArray(l.tests))throw Error('Test library unavailable.');
+ closeCourseSwitcher();
+ const d=el('dialog',undefined,'course-switcher');d.id='alnoor-course-switcher';d.setAttribute('aria-labelledby','course-switcher-title');
+ const title=el('h2',c.name);title.id='course-switcher-title';
+ const close=button('×',closeCourseSwitcher,'course-switcher-close');close.setAttribute('aria-label','Close test switcher');
+ d.append(add(el('div',undefined,'course-switcher-head'),title,close));
+ const hint=el('p','Select a test in this course','muted');d.append(hint);
+ const grid=el('div',undefined,'course-switcher-grid');d.append(grid);
+ const controls=el('div',undefined,'course-switcher-controls');d.append(controls);
+ const mock=c.code==='DGT-MOCK';let selected=null,timed=true;
+ const tests=l.tests.filter(t=>account?.teacher||t.published===true).slice().sort((x,y)=>Number(x.number)-Number(y.number)||String(x.name).localeCompare(String(y.name)));
+ const duplicateNumbers=new Set(tests.filter((t,i)=>tests.some((u,j)=>j!==i&&u.number===t.number)).map(t=>t.number));
+ const tiles=[];
+ const startSelected=(mode,useTimer)=>{
+  const t=selected;if(!t||attempt!==a||course?.id!==c.id)return;
+  closeCourseSwitcher();
+  const action=async()=>{if(attempt!==a||course?.id!==c.id)return;library=l;await start(t,mode,useTimer);};
+  if(a.result)return action();
+  testDialog('Switch Test?','Leave this attempt and start '+t.name+'? Your current attempt will be left behind.',action,'Start New Attempt');
+ };
+ function paintControls(){
+  controls.replaceChildren();if(!selected){controls.append(el('p','Choose a test to continue.','muted'));return;}
+  controls.append(el('strong',selected.name));
+  if(mock){controls.append(el('p','30 minutes · Maximum 3 errors','muted'),button('Start Mock Exam',()=>startSelected('exam',true),'primary'));return;}
+  controls.append(check('Time limit',timed,v=>{timed=v;}),add(el('div',undefined,'course-switcher-actions'),button('Practice',()=>startSelected('practice',false),'primary'),button('Exam',()=>startSelected('exam',timed),'primary')));
+ }
+ for(const t of tests){
+  const status=l.statuses?.[t.id],current=t.id===a.t.id;
+  const label=duplicateNumbers.has(t.number)?t.name+' · '+(l.sections?.find(s=>s.id===t.section_id)?.name||'Collection'):String(t.number??t.name);
+  const tile=button(label,()=>{selected=t;for(const [other,b] of tiles){b.classList.toggle('selected',other.id===t.id);b.setAttribute('aria-pressed',String(other.id===t.id));}paintControls();},'course-switcher-tile'+(status===true?' passed':status===false?' failed':'')+(current?' current':''));
+  tile.title=t.name+(current?' · Current test':'')+(status===true?' · Passed':status===false?' · Failed':' · Not started')+(!t.published?' · Draft':'');tile.setAttribute('aria-label',tile.title);tile.setAttribute('aria-pressed','false');if(current)tile.setAttribute('aria-current','true');if(duplicateNumbers.has(t.number))tile.classList.add('wide');tiles.push([t,tile]);grid.append(tile);
+ }
+ if(!tests.length)grid.append(el('p','No available tests.','muted'));
+ paintControls();
+ d.addEventListener('close',()=>{d.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+ d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCourseSwitcher();}});
+ document.body.append(d);d.showModal();
+ const width=d.offsetWidth,height=d.offsetHeight;
+ d.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8))+'px';
+ d.style.top=Math.max(8,Math.min(rect.bottom+6,window.innerHeight-height-8))+'px';
+ close.focus();
+}
+function courseSwitcherButton(a){const b=button((course?.name||'Current course')+' ▾',()=>openCourseSwitcher(a,b),'course-switcher-trigger');b.setAttribute('aria-haspopup','dialog');b.title='Switch test within this course';return b;}
+
 function askFinish(){if(attempt&&!attempt.result)testDialog('Finish Your Test?','Review your progress before submitting.',finish,'Submit All & Finish',true);}
 function askRestart(a){testDialog('Restart Test?','Start a new attempt? Your current attempt will be left behind.',()=>start(a.t,a.mode,!!a.attempt.deadline),'Start New Attempt');}
 function askLibrary(a){if(a.result)return openLibrary(course);testDialog('Back to Library?','Leave this attempt and return to the test library?',()=>openLibrary(course),'Back to Library');}
@@ -172,8 +223,8 @@ function toggleLiveClass(a){if(attempt!==a||!liveAllowed(a))return;if(a.classVie
 document.addEventListener('fullscreenchange',()=>{const a=attempt;if(a?.classView?.native&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){const y=a.classView.before.scroll;clearLiveClass(a,false);render();window.scrollTo(0,y);}});
 document.addEventListener('keydown',e=>{const a=attempt;if(!a?.classView||!liveAllowed(a)||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||e.target?.closest?.('input,textarea,select,button,[contenteditable=true]'))return;if(e.key==='Escape'){e.preventDefault();toggleLiveClass(a);}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const i=a.index+(e.key==='ArrowLeft'?-1:1);if(i>=0&&i<a.questions.length){e.preventDefault();run(async()=>{await showQuestion(i);window.scrollTo(0,0);});}}});
 
-function render(){const a=attempt;if(!a)return;const i=a.index,q=(account?.teacher&&a.teacherEdits?.[i]?.question)||a.questions[i];const scrollY=window.scrollY;const inClass=liveAllowed(a)&&!!a.classView;const toolbar=add(el('div',undefined,'bar'));if(!inClass)toolbar.append(button('Back to library',()=>askLibrary(a)));toolbar.append(el('strong',a.t.name+' · '+a.mode));if(!inClass)toolbar.append(button('Navigator: '+(a.side?'Right':'Bottom'),()=>{a.side=!a.side;render()}));if(!inClass&&liveAllowed(a))toolbar.append(button('F · Live Class',()=>toggleLiveClass(a),'primary'));if(a.all?a.questions.some((x,j)=>((account?.teacher&&a.teacherEdits?.[j]?.question)||x).imgs?.length):q.imgs?.length)toolbar.append(button('Image: '+(a.imgSide?'Right':'Below'),()=>{a.imgSide=!a.imgSide;render()}));for(const lang of ['es','en'])if(a.permissions[lang])toolbar.append(check(lang==='es'?'Español':'English',a[lang],v=>{a[lang]=v;if(!a.es&&!a.en)a[lang]=true;render()}));if(course?.code!=='DGT-MOCK'||a.result)toolbar.append(check('Punjabi YouTube Videos',a.punjabiVideos===true,v=>{a.punjabiVideos=v;const open=[...view.querySelectorAll('.question-toolbox-toggle[aria-expanded="true"]')].map(b=>b.getAttribute('aria-controls'));const y=window.scrollY;render();for(const id of open){const toggle=[...view.querySelectorAll('.question-toolbox-toggle')].find(b=>b.getAttribute('aria-controls')===id);if(toggle)toggle.click();}window.scrollTo(0,y);saveResume();}));const clk=el('strong');clk.id='clock';toolbar.append(clk,fontControl());if(!inClass)toolbar.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));const layout=el('div',undefined,'layout'+(a.side?' side':'')+(a.all?' all-questions':'')),panels=el('div',undefined,'question-panels');if(a.result)panels.append(add(el('div',undefined,'panel'),el('h2',`${a.result.passed?'Passed':'Failed'} · ${a.result.score}/${a.result.total}`,a.result.passed?'correct':'wrong')));for(const j of (a.all?a.questions.map((_,j)=>j):[i]))panels.append(questionPanel(a,j));const nav=add(el('div',undefined,'panel'),el('h3','Question navigator')),nums=el('div',undefined,'numbers');a.questions.forEach((x,j)=>{const f=a.result?x:a.feedback[j];const n=button(String(j+1),()=>showQuestion(j),(f?(a.answers[j]===f.correct?'correct':'wrong'):a.answers[j]!==undefined?'answered':'')+(j===i?' current':''));n.dataset.questionNav=String(j);nums.append(n)});nav.append(nums);if(!inClass){nav.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));if(!a.result)nav.append(button('Finish test',askFinish,'primary'));}layout.append(panels,nav);view.classList.add('test-active-view');if(inClass){const panel=panels.querySelector('.question-panel');const chrome=buildClassChrome({a,toolbar,layout,nav,panel,enterExit:()=>run(()=>toggleLiveClass(a)),change:fn=>run(()=>{fn();render();}),go:j=>run(async()=>{if(j>=0&&j<a.questions.length){await showQuestion(j);window.scrollTo(0,0);}})});view.replaceChildren(...chrome);}else view.replaceChildren(toolbar,layout,testBar(a));updateTestBar(a);clock();if(a.all)window.scrollTo(0,scrollY);saveResume()}
-async function finish(){if(!attempt||attempt.result)return;closeQuestionFlashcards();const a=attempt;const r=await api('finish',{attempt:a.attempt.id});if((a.permissions.dgt_single||r.permissions?.dgt_single)&&!await verifyAttemptLanguages(a,r.permissions))return;closeTestDialog();attempt.result=r.result;attempt.questions=r.questions;clearInterval(timer);render()}
+function render(){const a=attempt;if(!a)return;const i=a.index,q=(account?.teacher&&a.teacherEdits?.[i]?.question)||a.questions[i];const scrollY=window.scrollY;const inClass=liveAllowed(a)&&!!a.classView;const toolbar=add(el('div',undefined,'bar'));if(!inClass)toolbar.append(button('Back to library',()=>askLibrary(a)),courseSwitcherButton(a));toolbar.append(el('strong',a.t.name+' · '+a.mode));if(!inClass)toolbar.append(button('Navigator: '+(a.side?'Right':'Bottom'),()=>{a.side=!a.side;render()}));if(!inClass&&liveAllowed(a))toolbar.append(button('F · Live Class',()=>toggleLiveClass(a),'primary'));if(a.all?a.questions.some((x,j)=>((account?.teacher&&a.teacherEdits?.[j]?.question)||x).imgs?.length):q.imgs?.length)toolbar.append(button('Image: '+(a.imgSide?'Right':'Below'),()=>{a.imgSide=!a.imgSide;render()}));for(const lang of ['es','en'])if(a.permissions[lang])toolbar.append(check(lang==='es'?'Español':'English',a[lang],v=>{a[lang]=v;if(!a.es&&!a.en)a[lang]=true;render()}));if(course?.code!=='DGT-MOCK'||a.result)toolbar.append(check('Punjabi YouTube Videos',a.punjabiVideos===true,v=>{a.punjabiVideos=v;const open=[...view.querySelectorAll('.question-toolbox-toggle[aria-expanded="true"]')].map(b=>b.getAttribute('aria-controls'));const y=window.scrollY;render();for(const id of open){const toggle=[...view.querySelectorAll('.question-toolbox-toggle')].find(b=>b.getAttribute('aria-controls')===id);if(toggle)toggle.click();}window.scrollTo(0,y);saveResume();}));const clk=el('strong');clk.id='clock';toolbar.append(clk,fontControl());if(!inClass)toolbar.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));const layout=el('div',undefined,'layout'+(a.side?' side':'')+(a.all?' all-questions':'')),panels=el('div',undefined,'question-panels');if(a.result)panels.append(add(el('div',undefined,'panel'),el('h2',`${a.result.passed?'Passed':'Failed'} · ${a.result.score}/${a.result.total}`,a.result.passed?'correct':'wrong')));for(const j of (a.all?a.questions.map((_,j)=>j):[i]))panels.append(questionPanel(a,j));const nav=add(el('div',undefined,'panel'),el('h3','Question navigator')),nums=el('div',undefined,'numbers');a.questions.forEach((x,j)=>{const f=a.result?x:a.feedback[j];const n=button(String(j+1),()=>showQuestion(j),(f?(a.answers[j]===f.correct?'correct':'wrong'):a.answers[j]!==undefined?'answered':'')+(j===i?' current':''));n.dataset.questionNav=String(j);nums.append(n)});nav.append(nums);if(!inClass){nav.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));if(!a.result)nav.append(button('Finish test',askFinish,'primary'));}layout.append(panels,nav);view.classList.add('test-active-view');if(inClass){const panel=panels.querySelector('.question-panel');const chrome=buildClassChrome({a,toolbar,layout,nav,panel,enterExit:()=>run(()=>toggleLiveClass(a)),change:fn=>run(()=>{fn();render();}),go:j=>run(async()=>{if(j>=0&&j<a.questions.length){await showQuestion(j);window.scrollTo(0,0);}})});view.replaceChildren(...chrome);}else view.replaceChildren(toolbar,layout,testBar(a));updateTestBar(a);clock();if(a.all)window.scrollTo(0,scrollY);saveResume()}
+async function finish(){if(!attempt||attempt.result)return;closeCourseSwitcher();closeQuestionFlashcards();const a=attempt;const r=await api('finish',{attempt:a.attempt.id});if((a.permissions.dgt_single||r.permissions?.dgt_single)&&!await verifyAttemptLanguages(a,r.permissions))return;closeTestDialog();attempt.result=r.result;attempt.questions=r.questions;clearInterval(timer);render()}
 let adminPage=0,adminCourse='',studentSearch='';
 function mountStudentSearch(root,cid){
  const input=el('input');input.type='search';input.placeholder='Search student by name…';input.maxLength=150;input.value=studentSearch;input.setAttribute('aria-label','Search students by any part of name');

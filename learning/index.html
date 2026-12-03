@@ -13,4 +13,25 @@
 #test-fixed-actions button[data-prev]:not(:disabled):hover{background:#1d4978;}
 #test-fixed-actions button[data-next]:not(:disabled):hover{background:#f4ce79;}
 #test-fixed-actions button[data-prev]:focus-visible,#test-fixed-actions button[data-next]:focus-visible{outline:2px solid #fff;outline-offset:3px;}
-</style></head><body><header><img src="../logo.png" alt="AL NOOR"><div><strong>AL NOOR Language Academy</strong><small>Aapka Ustaad · Learning Platform</small></div><a href="../student-chat.html">Student Chat</a><button id="logout" hidden>Log out</button></header><main><p id="status" role="status"></p><section id="login" hidden><h2>Sign in</h2><form><input type="email" name="email" placeholder="Email" required><input type="password" name="password" placeholder="Password" required><button>Sign in</button></form></section><nav id="nav" hidden><button id="home">My Courses</button><button id="admin" hidden>Administration</button><button id="editor" class="primary" hidden>✎ MCQ Editor</button><button id="export-manager" hidden>⇩ Export &amp; Backup</button><button id="roadmap" hidden>✓ Milestones</button></nav><div id="view"></div></main><dialog id="ref"><button onclick="this.parentNode.close()">Close</button><div></div></dialog><dialog id="learning-alert" aria-labelledby="learning-alert-title" aria-describedby="learning-alert-message"><div class="learning-alert-head alnoor-panel-head" id="learning-alert-title">⚠ Learning platform notice<button type="button" class="alnoor-dialog-x" aria-label="Close notice" onclick="this.closest('dialog').close()">×</button></div><div class="learning-alert-message" id="learning-alert-message"></div><form method="dialog"><button autofocus>OK</button></form></dialog><script type="module" src="app.js?v=4191a"></script></body></html>
+</style><style id="r4192-course-switcher-style">
+button.course-switcher-trigger{background:#10344e;color:#fff;border:1px solid #10344e;font-weight:700;max-width:100%;overflow-wrap:anywhere;}
+button.course-switcher-trigger:hover{background:#194b69;color:#fff;}
+dialog.course-switcher{box-sizing:border-box;position:fixed;inset:auto;margin:0;width:min(340px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:12px;border:1px solid #c8d7e3;border-radius:12px;background:#fff;color:#10344e;box-shadow:0 12px 36px #102f4640;overflow:auto;}
+dialog.course-switcher::backdrop{background:#102f461c;}
+.course-switcher-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.course-switcher-head h2{margin:0;font-size:17px;overflow-wrap:anywhere;}
+.course-switcher-close{padding:4px 10px;font-size:20px;}
+.course-switcher p{margin:6px 0;font-size:13px;}
+.course-switcher-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-height:min(280px,38dvh);overflow-y:auto;padding:3px;}
+.course-switcher-grid .course-switcher-tile{min-width:0;padding:9px 3px;border:1px solid #d5e0e9;border-radius:7px;background:#fff;color:#10344e;font-weight:700;}
+.course-switcher-grid .course-switcher-tile.passed{background:#dcefe5;color:#166534;}
+.course-switcher-grid .course-switcher-tile.failed{background:#fce5e5;color:#a52a35;}
+.course-switcher-grid .course-switcher-tile.current{outline:2px solid #10344e;outline-offset:-2px;}
+.course-switcher-grid .course-switcher-tile.selected{background:#10344e;color:white;}
+.course-switcher-grid .course-switcher-tile.wide{grid-column:span 5;text-align:left;padding-left:9px;}
+.course-switcher-controls{display:flex;flex-direction:column;gap:8px;border-top:1px solid #d5e0e9;margin-top:8px;padding-top:8px;}
+.course-switcher-actions{display:flex;gap:8px;}
+.course-switcher-actions button{flex:1;}
+.course-switcher button:focus-visible,button.course-switcher-trigger:focus-visible{outline:3px solid #168b85;outline-offset:2px;}
+</style>
+</head><body><header><img src="../logo.png" alt="AL NOOR"><div><strong>AL NOOR Language Academy</strong><small>Aapka Ustaad · Learning Platform</small></div><a href="../student-chat.html">Student Chat</a><button id="logout" hidden>Log out</button></header><main><p id="status" role="status"></p><section id="login" hidden><h2>Sign in</h2><form><input type="email" name="email" placeholder="Email" required><input type="password" name="password" placeholder="Password" required><button>Sign in</button></form></section><nav id="nav" hidden><button id="home">My Courses</button><button id="admin" hidden>Administration</button><button id="editor" class="primary" hidden>✎ MCQ Editor</button><button id="export-manager" hidden>⇩ Export &amp; Backup</button><button id="roadmap" hidden>✓ Milestones</button></nav><div id="view"></div></main><dialog id="ref"><button onclick="this.parentNode.close()">Close</button><div></div></dialog><dialog id="learning-alert" aria-labelledby="learning-alert-title" aria-describedby="learning-alert-message"><div class="learning-alert-head alnoor-panel-head" id="learning-alert-title">⚠ Learning platform notice<button type="button" class="alnoor-dialog-x" aria-label="Close notice" onclick="this.closest('dialog').close()">×</button></div><div class="learning-alert-message" id="learning-alert-message"></div><form method="dialog"><button autofocus>OK</button></form></dialog><script type="module" src="app.js?v=4192"></script></body></html>
