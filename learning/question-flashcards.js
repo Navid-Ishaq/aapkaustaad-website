@@ -1,4 +1,4 @@
-import {brandVisualImage} from './visual-studio.js?v=41941';
+import {brandVisualImage} from './visual-studio.js?v=41942';
 // R4.18.10: read-only practice cards. Never call answer or finish here.
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 // Q-only display permutation. Keep source options and answer index immutable.

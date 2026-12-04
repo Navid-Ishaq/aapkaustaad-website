@@ -21,3 +21,54 @@ dialog.svs-viewer>.alnoor-visual-frame{margin:8px auto;max-width:calc(100vw - 42
 dialog.svs-viewer>.alnoor-visual-frame>img{width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 200px);padding:0;object-fit:contain}
 .qflash-images .alnoor-visual-frame{width:100%;margin:0}
 .qflash-images .alnoor-visual-frame>img{width:100%}
+
+
+/* R4.19.4.2 - Compact image popup only */
+dialog.svs-viewer > .alnoor-visual-frame {
+    margin: 0 auto;
+    border-radius: 8px;
+}
+
+dialog.svs-viewer .alnoor-visual-top {
+    position: relative;
+    box-sizing: border-box;
+    padding: 8px 34px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+dialog.svs-viewer .svs-banner-close {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #fff;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+dialog.svs-viewer .svs-banner-close:hover,
+dialog.svs-viewer .svs-banner-close:focus-visible {
+    background: rgba(255,255,255,.18);
+    outline: 1px solid #fff;
+}
+
+dialog.svs-viewer > .alnoor-visual-frame > img {
+    max-height: calc(100dvh - 135px);
+}

@@ -1,6 +1,6 @@
-import {brandVisualImage} from './visual-studio.js?v=41941';
+import {brandVisualImage} from './visual-studio.js?v=41942';
 import {mountTeachingModes} from './teaching-modes.js?v=41852';
-import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41941';
+import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41942';
 import {renderTeaching} from './smart-teaching.js?v=4152';
 import {medicineDemo} from './medicine-demo.js?v=4152';
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.

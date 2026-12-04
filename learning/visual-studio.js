@@ -28,8 +28,8 @@ export function closeVisualViewer(){const d=document.getElementById('svs-image-v
 export function openVisualViewer(url,title='Question image'){
  if(typeof url!=='string'||!url)return;
  closeVisualViewer();const d=node('dialog');d.id='svs-image-viewer';d.className='svs-viewer';d.setAttribute('aria-label',title);
- const h=row(),heading=node('h3','AL-Noor Visual · '+title),close=button('×',()=>d.close());h.classList.add('svs-viewer-head');close.setAttribute('aria-label','Close image viewer');h.append(heading,close);
- const img=node('img');img.alt=title;d.append(h,brandVisualImage(img));img.src=url;d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus();
+ const close=button('×',()=>d.close());close.classList.add('svs-banner-close');close.setAttribute('aria-label','Close image viewer');
+ const img=node('img');img.alt=title;const frame=brandVisualImage(img);frame.querySelector('.alnoor-visual-top').append(close);d.append(frame);img.src=url;d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();close.focus();
 }
 export function decorateVisualImage(img,title='Question image'){
  img.classList.add('svs-zoomable');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge '+title);img.title='Click to enlarge';
