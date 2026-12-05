@@ -1,0 +1,30 @@
+/* R4.19.6 — test workspace only. Existing Live Class and other pages are independent. */
+body.alnoor-test-focus>header,body.alnoor-test-focus>main>#nav{display:none!important}
+body.alnoor-test-focus>main{max-width:none;margin:0 auto;padding:10px clamp(10px,2.4vw,36px) 12px}
+.smart-test-workspace>.workspace-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;background:#fff;border:1px solid #dce5ed;border-radius:12px}
+.smart-test-workspace>.workspace-top>#clock{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:#10344e}
+.smart-test-workspace>.workspace-top>.course-switcher-trigger{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.smart-test-workspace .workspace-control-centre{padding:10px;margin:0 0 10px;border:1px solid #d6e4ed;border-radius:10px;background:#fff;color:#10344e}
+.smart-test-workspace .question-toolbox-body.tev-only>.workspace-control-centre{display:block!important}
+.workspace-control-title{font-size:.9rem;font-weight:750;margin:0 0 8px;color:#10344e}
+.workspace-control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+.workspace-control-item{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;padding:7px 8px;border:1px solid #cbd9e4;background:#f7fafc;color:#10344e;border-radius:9px;white-space:normal}
+.workspace-control-item:disabled{opacity:.72;cursor:default}
+.workspace-letter{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;background:#10344e;color:#fff;border-radius:50%;font-weight:750;font-size:.9rem}
+.workspace-control-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.workspace-control-copy strong{font-size:.83rem;line-height:1.2}
+.workspace-control-copy small{font-size:.72rem;color:#526980;line-height:1.25;font-weight:500}
+.workspace-font-panel:not([hidden]){margin-top:8px}
+.workspace-extra-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:.85rem}
+.workspace-extra-controls button{font-size:.85rem;padding:7px 9px}
+.smart-test-workspace .question-panel{scroll-margin-top:12px}
+body.alnoor-test-focus .smart-test-workspace .question-panel{margin-top:0;padding:clamp(12px,1.8vw,22px)}
+body.alnoor-test-focus .smart-test-workspace .question-toolbox-header{margin-bottom:8px}
+@media(max-width:520px){.workspace-control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-control-item{padding:6px;gap:5px}.workspace-letter{flex-basis:25px;width:25px;height:25px}.smart-test-workspace>.workspace-top>#clock{margin-left:0}.smart-test-workspace>.workspace-top{font-size:.84rem}}
+@media(max-width:340px){.workspace-control-grid{grid-template-columns:1fr}}
+
+/* Keep the existing clock visible without adding a separate toolbar. */
+body.alnoor-test-focus .smart-test-workspace>.workspace-top{position:sticky;top:0;z-index:45}
+body.alnoor-test-focus .smart-test-workspace .question-panel{scroll-margin-top:76px}
+@media(min-width:761px){body.alnoor-test-focus .smart-test-workspace .all-questions.side>.panel{top:66px;max-height:calc(100dvh - 150px)}}
+@media(max-width:520px){body.alnoor-test-focus .smart-test-workspace .question-panel{scroll-margin-top:112px}}
