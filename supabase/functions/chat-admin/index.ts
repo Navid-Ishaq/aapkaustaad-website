@@ -56,6 +56,14 @@ Deno.serve(async req=>{
   return p;
  }
  switch(b.action){
+ case 'student-device-security':{
+  requireValue(uuid(b.user_id),'Invalid student');
+  requireValue(['list','enable','disable','remove','reset','logout'].includes(b.operation),'Invalid device action');
+  const result=await admin.rpc('student_device_admin',{p_actor:user.id,p_student:b.user_id,p_action:b.operation,
+   p_device:b.device_id??null,p_revision:b.revision??null});
+  if(result.error)return reply({error:'Device settings could not be saved or loaded. Reopen Device security and check the current registrations.'},409);
+  return reply({data:result.data});
+ }
  case 'preview-delete-class':
  case 'delete-class':{
   requireValue(isOwner,'Only the owner can delete a class');requireValue(uuid(b.class_id),'Invalid class');

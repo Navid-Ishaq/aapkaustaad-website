@@ -1,5 +1,6 @@
 import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4188';
 import {coursePicker} from './student-chat-courses.js?v=4188';
+import {openDevicePanel} from './student-security-panel.js';
 // All account reads/changes go through the authenticated, server-authorized Edge Function.
 export function createAdminTools({edge,getClasses,status,element,button}) {
  const $=id=>document.getElementById(id);
@@ -94,6 +95,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
    if(p.is_owner){name.append(element('strong',p.display_name));email.append(element('span',p.email));password.append(element('span','Use Change password','sc-muted'));classes.append(element('span','Owner','sc-owner-badge'));access.append(element('span','Protected','sc-enabled'));}
    else{name.append(button(p.display_name,()=>openEditor(p,'name'),'sc-text-edit'));email.append(button(p.email||'Set email',()=>openEditor(p,'email'),'sc-text-edit'));password.append(button('Reset password',()=>openEditor(p,'password'),'sc-small-button'));classes.append(kind==='teachers'?element('span','Teacher Admin','sc-muted'):classPicker(p,memberships));access.append(accessControl(p));}
    const actions=element('td');if(p.is_owner)actions.append(element('span','—','sc-muted'));else{const menu=element('select');menu.className='sc-account-actions';menu.setAttribute('aria-label','Actions for '+p.display_name);const placeholder=element('option','Actions ▾');placeholder.value='';const remove=element('option','Delete account…');remove.value='delete';menu.append(placeholder,remove);menu.onchange=()=>{if(menu.value==='delete')openDeletion({kind:'account',p});menu.value='';};actions.append(menu);}
+   if(kind==='students')actions.append(button('Device security',()=>openDevicePanel(p,{edge,element}),'sc-small-button'));
    row.append(name,email,password,classes);if(kind==='students'){const courses=element('td');courses.append(coursePicker(p,{edge,status,element}));row.append(courses,languageCell(p));}row.append(access,actions);body.append(row);
   }
   if(!accounts.length){const row=element('tr'),cell=element('td','No '+(kind==='teachers'?'Teacher Admins':'students')+' on this page.');cell.colSpan=kind==='students'?8:6;row.append(cell);body.append(row);}
