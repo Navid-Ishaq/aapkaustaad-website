@@ -28,3 +28,31 @@ body.alnoor-test-focus .smart-test-workspace>.workspace-top{position:sticky;top:
 body.alnoor-test-focus .smart-test-workspace .question-panel{scroll-margin-top:76px}
 @media(min-width:761px){body.alnoor-test-focus .smart-test-workspace .all-questions.side>.panel{top:66px;max-height:calc(100dvh - 150px)}}
 @media(max-width:520px){body.alnoor-test-focus .smart-test-workspace .question-panel{scroll-margin-top:112px}}
+
+/* R4.19.6.2 — quick access, clean student cards and student-only copy deterrent */
+.student-access-box{border:1px solid #cbdde9;border-radius:12px;padding:14px 16px;margin:12px 0 16px;background:#f7fafc;color:#10344e;display:grid;gap:8px}
+.student-access-box h3{margin:0;font-size:1rem}
+.student-access-box>a{color:#285b91;font-size:.86rem;width:fit-content}
+.student-access-entry{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;border-top:1px solid #dce5ed;padding-top:8px;font-size:.9rem}
+.student-access-entry strong{min-width:0;overflow-wrap:anywhere}
+.student-access-days{color:#17643e;font-weight:700}
+.student-access-warning{color:#a52b2b;font-weight:600}
+.smart-test-workspace .question-toolbox-header{flex-wrap:wrap}
+.workspace-quick-strip{width:100%;display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;min-width:0}
+.workspace-quick-learning,.workspace-quick-languages,.workspace-quick-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.workspace-quick-actions{justify-content:flex-end}
+.workspace-quick-languages{justify-content:center}
+.workspace-quick-learning .tev-controls{display:flex;gap:5px;flex-wrap:wrap;margin:0;padding:0}
+.workspace-quick-strip button.workspace-quick-button{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;min-width:0;margin:0;padding:0;border:1px solid #c5d5df;border-radius:50%;background:#92691e;color:#fff;font:bold 15px system-ui;line-height:1}
+.workspace-quick-languages button.workspace-quick-button{background:#245f9e}
+.workspace-quick-strip .question-toolbox-toggle{flex:0 0 36px;min-width:0;padding:0;border:0;line-height:1}
+.workspace-quick-strip button:focus-visible{outline:2px solid #10354d;outline-offset:2px}
+.workspace-edge-arrow{position:fixed;top:50%;transform:translateY(-50%);z-index:65;display:grid;place-items:center;width:34px;height:54px;padding:0;border-radius:9px;font:700 29px/1 system-ui;box-shadow:0 2px 8px #102d4322}
+.workspace-edge-prev{left:max(5px,env(safe-area-inset-left));background:#285b91;color:#fff;border-color:#8bb5df}
+.workspace-edge-next{right:max(5px,env(safe-area-inset-right));background:#e8bc5c;color:#172e42;border-color:#f4d28a}
+body.alnoor-test-edge>main{padding-left:max(46px,env(safe-area-inset-left));padding-right:max(46px,env(safe-area-inset-right))}
+@media(max-width:760px){.workspace-quick-strip{grid-template-columns:1fr;gap:7px}.workspace-quick-languages,.workspace-quick-actions{justify-content:flex-start}.workspace-edge-arrow{width:26px;height:46px;font-size:23px}.workspace-edge-prev{left:2px}.workspace-edge-next{right:2px}body.alnoor-test-edge>main{padding-left:max(31px,env(safe-area-inset-left));padding-right:max(31px,env(safe-area-inset-right))}}
+body.alnoor-student-test #view .question-panel,body.alnoor-student-test #view .question-panel *,body.alnoor-student-test #ref,body.alnoor-student-test #ref *,body.alnoor-student-test #svs-image-viewer,body.alnoor-student-test #svs-image-viewer *,body.alnoor-student-test .alnoor-question-flashcards,body.alnoor-student-test .alnoor-question-flashcards *,body.alnoor-student-test .alnoor-word-flashcards,body.alnoor-student-test .alnoor-word-flashcards *,body.alnoor-student-test .smart-dialog .smart-body,body.alnoor-student-test .smart-dialog .smart-body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
+body.alnoor-student-test :is(input,textarea,[contenteditable=true]){-webkit-user-select:text!important;user-select:text!important}
+
+.workspace-quick-strip .question-toolbox-toggle[aria-expanded=true]{background:#087d76}

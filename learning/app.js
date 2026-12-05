@@ -100,7 +100,7 @@ function courseSwitcherButton(a){const b=button((course?.name||'Current course')
 function askFinish(){if(attempt&&!attempt.result)testDialog('Finish Your Test?','Review your progress before submitting.',finish,'Submit All & Finish',true);}
 function askRestart(a){testDialog('Restart Test?','Start a new attempt? Your current attempt will be left behind.',()=>start(a.t,a.mode,!!a.attempt.deadline),'Start New Attempt');}
 function askLibrary(a){if(a.result)return openLibrary(course);testDialog('Back to Library?','Leave this attempt and return to the test library?',()=>openLibrary(course),'Back to Library');}
-function updateTestBar(a){const bar=document.getElementById('test-fixed-actions');if(!bar)return;bar.querySelector('[data-prev]').disabled=a.index===0;bar.querySelector('[data-next]').disabled=a.index===a.questions.length-1;bar.querySelector('.test-progress').textContent='Question '+(a.index+1)+' / '+a.questions.length+' · '+Object.keys(a.answers).length+' answered';}
+function updateTestBar(a){const bar=document.getElementById('test-fixed-actions');if(!bar)return;const ep=view.querySelector('.workspace-edge-prev'),en=view.querySelector('.workspace-edge-next');if(ep)ep.hidden=a.index<=0;if(en)en.hidden=a.index>=a.questions.length-1;bar.querySelector('[data-prev]').disabled=a.index===0;bar.querySelector('[data-next]').disabled=a.index===a.questions.length-1;bar.querySelector('.test-progress').textContent='Question '+(a.index+1)+' / '+a.questions.length+' · '+Object.keys(a.answers).length+' answered';}
 function testBar(a){const bar=el('div',undefined,'test-fixed-actions');bar.id='test-fixed-actions';const progress=el('span','','test-progress');const prev=button('← Previous',()=>showQuestion(Math.max(0,a.index-1)));prev.dataset.prev='';const next=button('Next →',()=>showQuestion(Math.min(a.questions.length-1,a.index+1)));next.dataset.next='';bar.append(progress,prev,next,button('Restart',()=>askRestart(a)),button('Back to Library',()=>askLibrary(a)));if(!a.result)bar.append(button('Finish Test',askFinish,'primary'));return bar;}
 
 function forgetResume(){try{sessionStorage.removeItem(resumeKey)}catch{}}
@@ -111,7 +111,7 @@ async function restoreAttempt(saved){
  const r=await api('resume',{attempt:saved.id,selection_v:1});
  const index=Number.isInteger(saved.index)?Math.max(0,Math.min(r.questions.length-1,saved.index)):0;
  course=r.course;library={permissions:r.permissions};
- clear();attempt={source_indices:r.source_indices,shuffled:r.shuffled===true,attempt:r.attempt,t:r.test,mode:r.mode,index,answers:r.answers||{},feedback:{},questions:r.questions,permissions:r.permissions,en:!!saved.en&&r.permissions.en,es:!!saved.es&&r.permissions.es,punjabiVideos:saved.punjabiVideos===true,workspaceFocus:saved.workspaceFocus!==false,workspaceNav:['hidden','right','below'].includes(saved.workspaceNav)?saved.workspaceNav:'hidden',side:!!saved.side,imgSide:!!saved.imgSide,all:!!saved.all,loaded:new Set(r.questions.map((_,i)=>i)),batchAt:Date.now(),result:r.result};
+ clear();attempt={source_indices:r.source_indices,shuffled:r.shuffled===true,attempt:r.attempt,t:r.test,mode:r.mode,index,answers:r.answers||{},feedback:{},questions:r.questions,permissions:r.permissions,en:!!saved.en&&r.permissions.en,es:!!saved.es&&r.permissions.es,punjabiVideos:false,workspaceFocus:saved.workspaceFocus!==false,workspaceNav:['hidden','right','below'].includes(saved.workspaceNav)?saved.workspaceNav:'hidden',side:!!saved.side,imgSide:!!saved.imgSide,all:!!account?.teacher&&!!saved.all,loaded:new Set(r.questions.map((_,i)=>i)),batchAt:Date.now(),result:r.result};
  const a=attempt;if(!a.en&&!a.es){a.en=r.permissions.en;a.es=r.permissions.es;}
  if(a.mode==='practice')r.questions.forEach((q,i)=>{if(q.correct!==undefined)a.feedback[i]=q;});
  if(account?.teacher&&!a.shuffled&&a.mode==='practice'&&Array.isArray(saved.edits)){
@@ -126,7 +126,7 @@ async function boot(session){
  await retryRestore();
 }
 window.addEventListener('pagehide',saveResume);window.addEventListener('scroll',saveResume,{passive:true});
-async function home(){forgetAdmin();clear();account=await api('home');$('login').hidden=true;$('nav').hidden=false;$('logout').hidden=false;$('admin').hidden=!account.teacher;$('editor').hidden=!account.teacher;$('export-manager').hidden=!account.teacher;$('roadmap').hidden=!account.teacher;const p=add(el('section'),el('h2','Welcome, '+account.name),el('p','My Courses','muted'));const g=el('div',undefined,'grid');if(account.policy?.suspended_at)p.append(el('p','Learning access suspended due to inactivity. Please contact the academy.','failed'));else if(account.policy?.auto_block)p.append(el('p','Learning inactivity limit: '+account.policy.inactivity_days+' days. Keep practising regularly.','muted'));for(const c of account.courses){const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const days=c.expires_on?Math.round((Date.parse(c.expires_on)-Date.parse(today))/86400000):null;const label=c.name+(c.expires_on?' · Valid until '+c.expires_on.split('-').reverse().join('/'):'')+(c.reason?' · '+c.reason:account.policy?.expiry_enabled&&days!==null&&days>=0?' · '+days+' days remaining':'');if(!c.reason&&account.policy?.expiry_enabled&&days!==null&&days>=0&&days<=15)p.append(el('p',c.name+': '+(days===0?'Access expires today.':`Access expires in ${days} days.`)+(days<=3?' Contact the academy if you need an extension.':''),'muted'));const tile=button(label,()=>openLibrary(c),'tile');tile.disabled=!!c.reason;g.append(tile);}p.append(g);if(!account.courses.length)p.append(el('p','No courses assigned. Contact your teacher.'));view.append(p)}
+async function home(){forgetAdmin();clear();account=await api('home');$('login').hidden=true;$('nav').hidden=false;$('logout').hidden=false;$('admin').hidden=!account.teacher;$('editor').hidden=!account.teacher;$('export-manager').hidden=!account.teacher;$('roadmap').hidden=!account.teacher;const p=add(el('section'),el('h2','Welcome, '+account.name),el('p','My Courses','muted'));const g=el('div',undefined,'grid');if(account.policy?.suspended_at)p.append(el('p','Learning access suspended due to inactivity. Please contact the academy.','failed'));else if(account.policy?.auto_block&&(account.teacher||!account.courses.length))p.append(el('p','Learning inactivity limit: '+account.policy.inactivity_days+' days. Keep practising regularly.','muted'));for(const c of account.courses){const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const days=c.expires_on?Math.round((Date.parse(c.expires_on)-Date.parse(today))/86400000):null;const label=c.name+(c.expires_on?' · Valid until '+c.expires_on.split('-').reverse().join('/'):'')+(c.reason?' · '+c.reason:account.policy?.expiry_enabled&&days!==null&&days>=0?' · '+days+' days remaining':'');if(account.teacher&&!c.reason&&account.policy?.expiry_enabled&&days!==null&&days>=0&&days<=15)p.append(el('p',c.name+': '+(days===0?'Access expires today.':`Access expires in ${days} days.`)+(days<=3?' Contact the academy if you need an extension.':''),'muted'));const tile=button(account.teacher?label:c.name,()=>openLibrary(c),'tile');tile.disabled=!!c.reason;if(c.reason)tile.title=c.reason;g.append(tile);}if(!account.teacher&&account.courses.length)p.append(workspaceStudentAccessBox(account.courses,account.policy));p.append(g);if(!account.courses.length)p.append(el('p','No courses assigned. Contact your teacher.'));view.append(p)}
 async function openLibrary(c){forgetAdmin();clear();course=c;library=await api('library',{course:c.id});let query='',filter='all',section='all';const p=add(el('section'),el('h2',c.name));const search=el('input');search.placeholder='Search test number';const f=select([['all','All statuses'],['new','Not started'],['pass','Passed'],['fail','Failed']]);const s=select([['all','All collections'],...library.sections.map(x=>[x.id,x.name])]);const g=el('div',undefined,'grid test-library-grid'),bar=el('div',undefined,'bar');function draw(){let list=library.tests.filter(t=>(section==='all'||t.section_id===section)&&(!query||t.name.toLowerCase().includes(query)||String(t.number).includes(query))&&(filter==='all'||(filter==='new'?library.statuses[t.id]===undefined:library.statuses[t.id]===(filter==='pass'))));g.replaceChildren();for(const t of list){const state=library.statuses[t.id];const card=button(t.name,()=>choose(t),'tile '+(state===undefined?'':state?'passed':'failed'));const statusLabel=state===undefined?'Not started':state?'Passed':'Failed';card.title=t.name+' — '+statusLabel;card.setAttribute('aria-label',t.name+', '+statusLabel);g.append(card)}if(!list.length)g.append(el('p','No matching tests.','muted'));bar.replaceChildren(el('span',`${list.length} ${list.length===1?'test':'tests'}`))}search.oninput=()=>{query=search.value.toLowerCase().trim();draw()};f.onchange=()=>{filter=f.value;draw()};s.onchange=()=>{section=s.value;draw()};p.append(button('Back to My Courses',home),add(el('div',undefined,'bar'),search,f,s),g,bar);view.append(p);draw()}
 function choose(t){const p=add(el('section'),el('h2',t.name));if(course?.code==='DGT-MOCK'){p.append(el('p','30 questions · 30 minutes · Maximum 3 errors. Answers and source codes become available after submission.','muted'),add(el('div',undefined,'bar'),button('Start Mock Exam',()=>start(t,'exam',true),'primary'),button('Back',()=>openLibrary(course))));view.replaceChildren(p);return;}let timed=true;p.append(check('Time limit',true,v=>timed=v),add(el('div',undefined,'bar'),button('Practice',()=>start(t,'practice',false),'primary'),button('Exam',()=>start(t,'exam',timed),'primary'),button('Back',()=>openLibrary(course))));view.replaceChildren(p)}
 async function start(t,mode,timed){
@@ -153,7 +153,7 @@ async function verifyAttemptLanguages(a,p){
  return false;
 }
 async function toggleQuestions(){
- const a=attempt;if(!a)return;
+ const a=attempt;if(!a||!account?.teacher)return;
  if(a.all){a.all=false;render();$('question-'+a.index)?.scrollIntoView({block:'start'});return;}
  if(!a.result){
   const expired=()=>a.attempt.deadline&&Date.now()>=Date.parse(a.attempt.deadline);
@@ -222,6 +222,7 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
   function paintAnswer(){const correct=state.reveals.get(i);answer.setAttribute('aria-pressed',String(state.reveals.has(i)));tevOptions.forEach((b,j)=>{b.classList.toggle('correct',j===correct);b.classList.remove('wrong');});}
   const t=[...tevControls.children].find(b=>b.textContent==='T');if(t)t.after(answer);else tevControls.prepend(answer);paintAnswer();
  }
+ if(!inClass)workspaceQuickToolbar(a,questionHeader,toolbox,tevControls);
  return panel}
 
 // R4.18.2: full-screen teacher view reuses the same attempt and renderer.
@@ -240,7 +241,7 @@ function requestWorkspaceNative(){
 }
 function exitWorkspaceNative(){if(document.fullscreenElement===document.documentElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}
 function clearWorkspace(a,keepNative=false){
- document.body.classList.remove('alnoor-test-focus');view.classList.remove('smart-test-workspace');
+ document.body.classList.remove('alnoor-test-focus','alnoor-test-edge','alnoor-student-test');view.classList.remove('smart-test-workspace');
  if(a?.workspaceNative){a.workspaceNative=false;if(!keepNative)exitWorkspaceNative();}
 }
 async function toggleWorkspaceFocus(a){
@@ -257,7 +258,8 @@ function reopenWorkspaceControls(a,i){
 }
 async function workspaceChange(a,i,fn){
  if(attempt!==a||a.classView)return;
- await fn();reopenWorkspaceControls(a,i);
+ const open=$('question-'+i)?.querySelector('.question-toolbox-toggle')?.getAttribute('aria-expanded')==='true';
+ await fn();if(open)reopenWorkspaceControls(a,i);
 }
 function workspaceControls(a,i){
  const group=el('div',undefined,'workspace-control-centre');
@@ -279,14 +281,14 @@ function workspaceControls(a,i){
  for(const [lang,letter,label] of [['es','S','Español'],['en','D','English']]){
   if(!a.permissions[lang])continue;
   const other=lang==='es'?'en':'es';
+  if(!account?.teacher&&!a.permissions[other])continue;
   const b=item(letter,label,a[lang]?'Visible':'Hidden',()=>workspaceChange(a,i,()=>{a[lang]=!a[lang];if(!a.es&&!a.en)a[lang]=true;render();}));
   if(!a.permissions[other]){b.disabled=true;b.title='Assigned language';b.setAttribute('aria-label',label+' — assigned language');}
   grid.append(b);
  }
  group.append(heading,grid,fonts);
  const extras=el('div',undefined,'workspace-extra-controls');
- extras.append(button(a.all?'Show one question at a time':'Show all questions on one page',()=>workspaceChange(a,i,toggleQuestions),'display-toggle'));
- if(a.mode==='practice'||a.result)extras.append(check('Punjabi YouTube Videos',a.punjabiVideos===true,v=>workspaceChange(a,i,()=>{a.punjabiVideos=v;render();saveResume();})));
+ if(account?.teacher)extras.append(button(a.all?'Show one question at a time':'Show all questions on one page',()=>workspaceChange(a,i,toggleQuestions),'display-toggle'));
  if(liveAllowed(a))extras.append(button('F · Teacher Live Class',()=>{a.workspaceNative=false;toggleLiveClass(a);},'primary'));
  group.append(extras);return group;
 }
@@ -295,7 +297,95 @@ document.addEventListener('fullscreenchange',()=>{
  a.workspaceNative=false;a.workspaceFocus=false;render();
 });
 
-function render(){const a=attempt;if(!a)return;const i=a.index,q=(account?.teacher&&a.teacherEdits?.[i]?.question)||a.questions[i];const scrollY=window.scrollY;const inClass=liveAllowed(a)&&!!a.classView;document.body.classList.toggle('alnoor-test-focus',!inClass&&workspaceFocus(a));view.classList.toggle('smart-test-workspace',!inClass);const toolbar=add(el('div',undefined,'bar'));if(!inClass)toolbar.append(button('Back to library',()=>askLibrary(a)),courseSwitcherButton(a));toolbar.append(el('strong',a.t.name+' · '+a.mode));if(!inClass)toolbar.append(button('Navigator: '+(a.side?'Right':'Bottom'),()=>{a.side=!a.side;render()}));if(!inClass&&liveAllowed(a))toolbar.append(button('F · Live Class',()=>toggleLiveClass(a),'primary'));if(a.all?a.questions.some((x,j)=>((account?.teacher&&a.teacherEdits?.[j]?.question)||x).imgs?.length):q.imgs?.length)toolbar.append(button('Image: '+(a.imgSide?'Right':'Below'),()=>{a.imgSide=!a.imgSide;render()}));for(const lang of ['es','en'])if(a.permissions[lang])toolbar.append(check(lang==='es'?'Español':'English',a[lang],v=>{a[lang]=v;if(!a.es&&!a.en)a[lang]=true;render()}));if(course?.code!=='DGT-MOCK'||a.result)toolbar.append(check('Punjabi YouTube Videos',a.punjabiVideos===true,v=>{a.punjabiVideos=v;const open=[...view.querySelectorAll('.question-toolbox-toggle[aria-expanded="true"]')].map(b=>b.getAttribute('aria-controls'));const y=window.scrollY;render();for(const id of open){const toggle=[...view.querySelectorAll('.question-toolbox-toggle')].find(b=>b.getAttribute('aria-controls')===id);if(toggle)toggle.click();}window.scrollTo(0,y);saveResume();}));const clk=el('strong');clk.id='clock';toolbar.append(clk,fontControl());if(!inClass)toolbar.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));const layout=el('div',undefined,'layout'+(a.side?' side':'')+(a.all?' all-questions':'')),panels=el('div',undefined,'question-panels');if(a.result)panels.append(add(el('div',undefined,'panel'),el('h2',`${a.result.passed?'Passed':'Failed'} · ${a.result.score}/${a.result.total}`,a.result.passed?'correct':'wrong')));for(const j of (a.all?a.questions.map((_,j)=>j):[i]))panels.append(questionPanel(a,j));const nav=add(el('div',undefined,'panel'),el('h3','Question navigator')),nums=el('div',undefined,'numbers');a.questions.forEach((x,j)=>{const f=a.result?x:a.feedback[j];const n=button(String(j+1),()=>showQuestion(j),(f?(a.answers[j]===f.correct?'correct':'wrong'):a.answers[j]!==undefined?'answered':'')+(j===i?' current':''));n.dataset.questionNav=String(j);nums.append(n)});nav.append(nums);if(!inClass){nav.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));if(!a.result)nav.append(button('Finish test',askFinish,'primary'));}layout.append(panels,nav);if(!inClass){const courseButton=toolbar.querySelector('.course-switcher-trigger');toolbar.replaceChildren(courseButton,el('strong',a.t.name+' · '+a.mode),clk);toolbar.classList.add('workspace-top');const position=workspaceNavigator(a);nav.hidden=position==='hidden';layout.classList.toggle('side',position==='right');}view.classList.add('test-active-view');if(inClass){const panel=panels.querySelector('.question-panel');const chrome=buildClassChrome({a,toolbar,layout,nav,panel,enterExit:()=>run(()=>toggleLiveClass(a)),change:fn=>run(()=>{fn();render();}),go:j=>run(async()=>{if(j>=0&&j<a.questions.length){await showQuestion(j);window.scrollTo(0,0);}})});view.replaceChildren(...chrome);}else view.replaceChildren(toolbar,layout,testBar(a));updateTestBar(a);clock();if(a.all)window.scrollTo(0,scrollY);saveResume()}
+// R4.19.6.2: presentation-only quick controls and casual-copy deterrent.
+function workspaceQuickToolbar(a,header,toolbox,tevControls){
+ const strip=el('div',undefined,'workspace-quick-strip');
+ const left=el('div',undefined,'workspace-quick-learning');
+ const langs=el('div',undefined,'workspace-quick-languages');
+ const right=el('div',undefined,'workspace-quick-actions');
+ if(tevControls.childElementCount)left.append(tevControls);
+ const items=[...toolbox.querySelectorAll('.workspace-control-item')];
+ const find=key=>items.find(b=>b.querySelector('.workspace-letter')?.textContent===key);
+ const toggle=header.querySelector('.question-toolbox-toggle');
+ const addQuick=(key,host)=>{
+  const original=find(key);if(!original||original.disabled)return;
+  const label=original.getAttribute('aria-label')||key;
+  const b=el('button',key,'workspace-quick-button');b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  b.onclick=()=>{
+   if(attempt!==a||a.classView)return;
+   if(key==='C'&&toggle?.getAttribute('aria-expanded')!=='true'){
+    toggle?.click();if(original.getAttribute('aria-expanded')==='true')return;
+   }
+   original.click();
+  };
+  host.append(b);
+ };
+ for(const key of ['S','D'])addQuick(key,langs);
+ for(const key of ['F','C','N','G'])addQuick(key,right);
+ for(const b of [...header.children].filter(x=>x.tagName==='BUTTON'))right.append(b);
+ strip.append(left,langs,right);header.append(strip);
+}
+function workspaceEdgeArrows(a){
+ const make=(delta,label,cls)=>{
+  const b=button(delta<0?'‹':'›',async()=>{
+   if(attempt!==a)return;const next=a.index+delta;
+   if(next<0||next>=a.questions.length)return;
+   await showQuestion(next);if(attempt===a&&!a.all)window.scrollTo(0,0);
+  },'workspace-edge-arrow '+cls);
+  b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  return b;
+ };
+ return [make(-1,'Previous question','workspace-edge-prev'),make(1,'Next question','workspace-edge-next')];
+}
+function workspaceStudentAccessBox(courses,policy){
+ const box=el('div',undefined,'student-access-box');
+ box.append(el('h3','Student Learning Access'));
+ const link=el('a','AapKaUstaad.com');link.href='https://aapkaustaad.com/';link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+ if(policy?.auto_block&&!policy.suspended_at)box.append(el('span','Learning inactivity limit: '+policy.inactivity_days+' days. Keep practising regularly.','muted'));
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const date=Object.fromEntries(parts.map(x=>[x.type,x.value]));const today=date.year+'-'+date.month+'-'+date.day;
+ const groups=new Map();
+ for(const c of courses){const key=JSON.stringify([c.expires_on??null,c.reason??null]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c);}
+ for(const group of groups.values()){
+  const c=group[0],entry=el('div',undefined,'student-access-entry');
+  entry.append(el('strong',groups.size===1?'All assigned courses':group.map(x=>x.name).join(' · ')));
+  if(c.expires_on){
+   entry.append(el('span',(policy?.expiry_enabled===false?'Recorded expiry (not enforced) ':'Valid until ')+c.expires_on.split('-').reverse().join('/')));
+   const days=Math.round((Date.parse(c.expires_on)-Date.parse(today))/86400000);
+   if(policy?.expiry_enabled&&!c.reason&&Number.isFinite(days)&&days>=0){
+    entry.append(el('span',days+' days remaining','student-access-days'));
+    if(days<=15)entry.append(el('span',(days===0?'Access expires today.':`Access expires in ${days} days.`)+(days<=3?' Contact the academy if you need an extension.':''),'student-access-warning'));
+   }
+  }else entry.append(el('span','No expiry date assigned'));
+  if(c.reason)entry.append(el('span',c.reason,'student-access-warning'));
+  box.append(entry);
+ }
+ return box;
+}
+// Do not prevent normal input editing, browser navigation, or accessibility shortcuts outside test content.
+const studentProtectedSelector='#view .question-panel, #ref, #svs-image-viewer, .alnoor-question-flashcards, .alnoor-word-flashcards, .smart-dialog .smart-body';
+function studentCopyActive(){return !!attempt&&!!account&&!account.teacher;}
+function studentEditable(target){return !!target?.closest?.('input,textarea,select,[contenteditable=true]');}
+function studentProtectedTarget(target){return !!target?.closest?.(studentProtectedSelector)&&!studentEditable(target);}
+function studentProtectedSelection(){
+ const sel=window.getSelection();if(!sel||sel.isCollapsed)return false;
+ for(let i=0;i<sel.rangeCount;i++)for(const node of document.querySelectorAll(studentProtectedSelector)){
+  try{if(sel.getRangeAt(i).intersectsNode(node))return true;}catch{}
+ }
+ return false;
+}
+for(const type of ['selectstart','dragstart','contextmenu','copy','cut'])document.addEventListener(type,e=>{
+ if(!studentCopyActive()||studentEditable(e.target))return;
+ if(studentProtectedTarget(e.target)||((type==='copy'||type==='cut')&&studentProtectedSelection()))e.preventDefault();
+},true);
+document.addEventListener('keydown',e=>{
+ if(!studentCopyActive()||studentEditable(e.target)||!(e.ctrlKey||e.metaKey)||e.altKey)return;
+ const key=e.key.toLowerCase();
+ const scoped=studentProtectedTarget(e.target)||studentProtectedSelection()||e.target===document.body||e.target===document.documentElement;
+ if(scoped&&(['a','c','x','insert'].includes(key)))e.preventDefault();
+},true);
+
+function render(){const a=attempt;if(!a)return;if(!account?.teacher)a.all=false;a.punjabiVideos=false;const i=a.index,q=(account?.teacher&&a.teacherEdits?.[i]?.question)||a.questions[i];const scrollY=window.scrollY;const inClass=liveAllowed(a)&&!!a.classView;document.body.classList.toggle('alnoor-test-focus',!inClass&&workspaceFocus(a));view.classList.toggle('smart-test-workspace',!inClass);document.body.classList.toggle('alnoor-test-edge',!inClass);document.body.classList.toggle('alnoor-student-test',!account?.teacher);const toolbar=add(el('div',undefined,'bar'));if(!inClass)toolbar.append(button('Back to library',()=>askLibrary(a)),courseSwitcherButton(a));toolbar.append(el('strong',a.t.name+' · '+a.mode));if(!inClass)toolbar.append(button('Navigator: '+(a.side?'Right':'Bottom'),()=>{a.side=!a.side;render()}));if(!inClass&&liveAllowed(a))toolbar.append(button('F · Live Class',()=>toggleLiveClass(a),'primary'));if(a.all?a.questions.some((x,j)=>((account?.teacher&&a.teacherEdits?.[j]?.question)||x).imgs?.length):q.imgs?.length)toolbar.append(button('Image: '+(a.imgSide?'Right':'Below'),()=>{a.imgSide=!a.imgSide;render()}));for(const lang of ['es','en'])if(a.permissions[lang])toolbar.append(check(lang==='es'?'Español':'English',a[lang],v=>{a[lang]=v;if(!a.es&&!a.en)a[lang]=true;render()}));const clk=el('strong');clk.id='clock';toolbar.append(clk,fontControl());if(!inClass&&account?.teacher)toolbar.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));const layout=el('div',undefined,'layout'+(a.side?' side':'')+(a.all?' all-questions':'')),panels=el('div',undefined,'question-panels');if(a.result)panels.append(add(el('div',undefined,'panel'),el('h2',`${a.result.passed?'Passed':'Failed'} · ${a.result.score}/${a.result.total}`,a.result.passed?'correct':'wrong')));for(const j of (a.all?a.questions.map((_,j)=>j):[i]))panels.append(questionPanel(a,j));const nav=add(el('div',undefined,'panel'),el('h3','Question navigator')),nums=el('div',undefined,'numbers');a.questions.forEach((x,j)=>{const f=a.result?x:a.feedback[j];const n=button(String(j+1),()=>showQuestion(j),(f?(a.answers[j]===f.correct?'correct':'wrong'):a.answers[j]!==undefined?'answered':'')+(j===i?' current':''));n.dataset.questionNav=String(j);nums.append(n)});nav.append(nums);if(!inClass){if(account?.teacher)nav.append(button(a.all?'Show one page at a time':'Show all questions on one page',toggleQuestions,'display-toggle'));if(!a.result)nav.append(button('Finish test',askFinish,'primary'));}layout.append(panels,nav);if(!inClass){const courseButton=toolbar.querySelector('.course-switcher-trigger');toolbar.replaceChildren(courseButton,el('strong',a.t.name+' · '+a.mode),clk);toolbar.classList.add('workspace-top');const position=workspaceNavigator(a);nav.hidden=position==='hidden';layout.classList.toggle('side',position==='right');}view.classList.add('test-active-view');if(inClass){const panel=panels.querySelector('.question-panel');const chrome=buildClassChrome({a,toolbar,layout,nav,panel,enterExit:()=>run(()=>toggleLiveClass(a)),change:fn=>run(()=>{fn();render();}),go:j=>run(async()=>{if(j>=0&&j<a.questions.length){await showQuestion(j);window.scrollTo(0,0);}})});view.replaceChildren(...chrome);}else view.replaceChildren(toolbar,layout,testBar(a),...workspaceEdgeArrows(a));updateTestBar(a);clock();if(a.all)window.scrollTo(0,scrollY);saveResume()}
 async function finish(){if(!attempt||attempt.result)return;closeVisualViewer();closeCourseSwitcher();closeQuestionFlashcards();const a=attempt;const r=await api('finish',{attempt:a.attempt.id});if((a.permissions.dgt_single||r.permissions?.dgt_single)&&!await verifyAttemptLanguages(a,r.permissions))return;closeTestDialog();attempt.result=r.result;attempt.questions=r.questions;clearInterval(timer);render()}
 let adminPage=0,adminCourse='',studentSearch='';
 function mountStudentSearch(root,cid){

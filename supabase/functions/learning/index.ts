@@ -14,6 +14,7 @@ Deno.serve(async req=>{
  const get=async(n:string,v:unknown)=>checked(await table(n).select('*').eq('id',id(v)).single());
  const owner=async()=>requireValue(teacher&&checked(await admin.rpc('chat_owner_id'))===user.id,'Owner required');
  const text=(v:unknown)=>{requireValue(typeof v==='string'&&v.trim().length>0&&v.length<=150,'Invalid text');return (v as string).trim();};
+ if(b.action==='questions-batch'&&!teacher)return reply({error:'Students use one question at a time.'},403);
  const studentActions=['home','library','start','answer','finish','review','question','questions-batch','resume','practice-flashcard'];
  let policy:any=null;
  if(!teacher&&studentActions.includes(b.action)){
