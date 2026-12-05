@@ -4,3 +4,13 @@
 #student-chat .sc-device-dialog p{margin:4px 0;line-height:1.45}
 #student-chat .sc-device-dialog .sc-course-item{background:#f5faf9}
 #student-chat .sc-device-dialog .sc-course-item button{margin-top:6px}
+
+/* Dedicated student device controls — presentation only. */
+#student-chat .sc-course-table{min-width:1100px}
+#student-chat .sc-device-cell{min-width:0;vertical-align:middle}
+#student-chat .sc-device-manage{background:#e5f5f2;color:#075f5c;border:1px solid #9acdc5;border-radius:7px;font-weight:650;padding:5px 8px;white-space:nowrap;font-size:12px}
+#student-chat .sc-device-active{color:#08766f;font-weight:700}
+#student-chat .sc-device-inactive{color:#52647c}
+#student-chat .sc-device-dialog{max-height:85dvh;margin:auto}
+
+#student-chat .sc-device-cell .sc-device-manage{min-width:44px;margin:0;white-space:nowrap}
