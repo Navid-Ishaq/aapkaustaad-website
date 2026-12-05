@@ -121,7 +121,19 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  if(translationQuick)translationQuick.after(answerQuick);else studioTevControls.append(answerQuick);
  const flashQuestion=btn('Q',()=>openQuestionFlashcards({total:1,start:0,trigger:flashQuestion,languages:{en:lang==='en',es:lang==='es'},active:()=>d.open&&screen==='Q',load:async()=>({en:q.en,es:q.es,opts:q.opts,correct:q.correct,imgs:record.previews?.imgs||[]})}),'studio-quick-button');
  flashQuestion.title='Question flashcard · current studio MCQ';flashQuestion.setAttribute('aria-label',flashQuestion.title);flashQuestion.disabled=!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.opts.length;studioTevControls.append(flashQuestion);
- quick.append(menuToggle,menu);
+ const direct=el('div',undefined,'studio-direct-controls');
+ for(const [letter,label,target] of [
+ ['F','Full screen',fullQuick],
+ ['C','Display controls',display],
+ ['Q','Clean recording',questionQuick],
+ ['O','Final outro',outroQuick],
+ ['S','Settings',settingsQuick]
+ ]){
+ const b=quickButton(letter,label,()=>target.click());
+ b.hidden=target.hidden;
+ direct.append(b);
+ }
+ quick.append(direct,menuToggle,menu);
  shell.append(previous,next);
  setMenu(false);
  const defaults={outroVersion:3,urlBorder:'#c6a35c',urlShine:true,urlGlow:true,urlSize:100,seconds:3,shine:true,gradient:true,animation:true,speed:3,style:'color',ctaSize:1,headRoman:'Want More Practice Tests?',headEnglish2:'Register Now on Our Website',headUrdu:'مزید ٹیسٹ کے لیے ہماری ویب سائٹ پر رجسٹر کریں۔',slides:[{code:'en',name:'English',text:'Register Today for DGT Driving B Online Tests',color:'#174c86',enabled:true},{code:'ur',name:'Urdu',text:'ڈی جی ٹی ڈرائیونگ بی کے آن لائن ٹیسٹس کے لیے آج ہی رجسٹر کریں۔',color:'#087d76',enabled:true},{code:'es',name:'Spanish',text:'Regístrate hoy para los tests online del permiso B de la DGT',color:'#946817',enabled:true}]};
@@ -171,6 +183,12 @@ const handleKey=e=>{const key=e.key.toLowerCase();
  if(!e.repeat)navigate(key==='arrowleft'?-1:1);
  return;
  }if(!['h','c','a','o','q','s','f'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='c')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else questionQuick.click();};
- tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
- stage.append(lesson,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(d.querySelector('#alnoor-question-flashcards'))closeQuestionFlashcards();clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
+ const fontBar=el('div',undefined,'studio-font-bar');
+ fontBar.setAttribute('role','group');
+ fontBar.setAttribute('aria-label','Font size controls');
+ fontBar.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText);
+ const unified=el('div',undefined,'studio-unified-toolbar');
+ unified.append(studioTevControls,fontBar,quick);
+ tools.append(position,reveal,outroButton,full,hide,close);
+ stage.append(lesson,outro);shell.append(unified,tools,stage,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(d.querySelector('#alnoor-question-flashcards'))closeQuestionFlashcards();clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
 }
