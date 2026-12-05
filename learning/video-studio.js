@@ -1,8 +1,8 @@
 import {brandVisualImage} from './visual-studio.js?v=41942';
 import {mountTeachingModes} from './teaching-modes.js?v=41852';
 import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41942';
-import {renderTeaching} from './smart-teaching.js?v=4152';
-import {medicineDemo} from './medicine-demo.js?v=4152';
+
+
 // AL-NOOR R4.12: native browser teaching studio; no recording or upload service.
 export const DEFAULT_VIDEO='https://www.youtube.com/watch?v=VEvhnd09QI4&t=2s';
 export const PUNJABI_VIDEO='https://www.youtube.com/watch?v=Am6MuHrGX0E';
@@ -73,16 +73,7 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  ur('p','مزید ٹیسٹ کے لیے ہماری ویب سائٹ پر رجسٹر کریں۔','studio-urdu')
  );
  outro.append(headline,add(el('div',undefined,'studio-outro-address'),siteWordmark()),actions,pair('Seekhein. Practice Karein. Kamyab Hon.','سیکھیں۔ پریکٹس کریں۔ کامیاب ہوں۔','studio-outro-motto'),identity);
- const middle=el('section',undefined,'studio-middle studio-demo');middle.hidden=true;
- const demo=medicineDemo, demoHeader=add(el('div',undefined,'studio-demo-header'),el('strong','Discover Your Learning Facilities'));
- const demoButtons=el('div',undefined,'smart-actions');demoHeader.append(demoButtons);
- const demoVideos=el('div',undefined,'question-toolbox-body');demoVideos.hidden=true;
- const videoRow=el('div',undefined,'smart-video-grid');for(const l of VIDEO_KEYS){const v=videoInfo(demo,l),group=el('div'),link=el('a','▶ YouTube '+langLabel(l),'video-language-link video-'+questionLang(l));link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';group.append(link,el('small',' · Sample link / dedicated video pending'));videoRow.append(group);}demoVideos.append(videoRow);
- const demoGrid=el('div',undefined,'studio-demo-grid');const demoMain=el('div'),demoPic=el('img');demoPic.src=new URL('./medicine-demo.jpg',import.meta.url).href;demoPic.alt='Hands holding medication blister packs';demoMain.append(el('h2',demo[lang]));demo.opts.forEach((o,i)=>demoMain.append(add(el('div',undefined,'studio-option'),el('strong',String.fromCharCode(65+i)+'.'),el('span',o[idx]))));demoGrid.append(demoMain,demoPic);
- const demoRef=renderTeaching(demo,{showAnswer:true,externalHeader:demoButtons,onToggle:active=>{demoGrid.hidden=!!active;stage.scrollTop=0;}});
- const info=btn('ⓘ',()=>{demoVideos.hidden=!demoVideos.hidden;info.setAttribute('aria-expanded',String(!demoVideos.hidden));},'smart-circle');info.title='Video explanations';info.setAttribute('aria-label',info.title);info.setAttribute('aria-expanded','false');demoButtons.append(info);
- middle.append(demoHeader,demoVideos,demoGrid,demoRef,add(el('div',undefined,'studio-outro-address'),siteWordmark()));
- function setScreen(next){if(next!=='Q')tev?.setMode('');studioTevControls.hidden=next!=='Q';screen=next;showOutro=next==='O';lesson.hidden=next!=='Q';outro.hidden=next!=='O';middle.hidden=next!=='M';if(next==='M'){demoVideos.hidden=true;info.setAttribute('aria-expanded','false');for(const b of demoButtons.querySelectorAll('[aria-pressed=true]'))b.click();}outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;syncQuick();}
+ function setScreen(next){if(next!=='Q')tev?.setMode('');studioTevControls.hidden=next!=='Q';screen=next;showOutro=next==='O';lesson.hidden=next!=='Q';outro.hidden=next!=='O';outroButton.textContent=showOutro?tr('Back to question','Volver a la pregunta'):tr('Show outro','Mostrar cierre');stage.scrollTop=0;syncQuick();}
  const outroButton=btn(tr('Show outro','Mostrar cierre'),()=>setScreen(showOutro?'Q':'O'));
  const full=btn(tr('Full screen','Pantalla completa'),async()=>{try{if(document.fullscreenElement===shell)await document.exitFullscreen();else if(shell.requestFullscreen)await shell.requestFullscreen();}catch{/* viewport-sized dialog remains usable */}});
  if(!shell.requestFullscreen)full.hidden=true;
@@ -101,14 +92,14 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  shell.requestFullscreen().catch(()=>{});
  });
  const settingsQuick=quickButton('S',tr('Banner & outro settings (S)','Ajustes del banner y cierre (S)'),()=>toggleSettings(panel.hidden));
- const fullQuick=quickButton('F','Full screen (F)',()=>full.click());fullQuick.hidden=full.hidden;const middleQuick=quickButton('M','Middle demonstration (M)',()=>setScreen('M'));const menu=el('div',undefined,'studio-clean-menu');
+ const fullQuick=quickButton('F','Full screen (F)',()=>full.click());fullQuick.hidden=full.hidden;const menu=el('div',undefined,'studio-clean-menu');
  menu.hidden=true;
  const menuToggle=quickButton('ⓘ','Studio controls',()=>setMenu(menu.hidden));
  function setMenu(open){
  menu.hidden=!open;
  menuToggle.setAttribute('aria-expanded',String(open));
  }
- for(const [b,label] of [[fullQuick,'Full screen'],[display,'Controls'],[questionQuick,'Clean recording'],[middleQuick,'Middle demonstration'],[outroQuick,'Final outro'],[settingsQuick,'Settings']]){
+ for(const [b,label] of [[fullQuick,'Full screen'],[display,'Controls'],[questionQuick,'Clean recording'],[outroQuick,'Final outro'],[settingsQuick,'Settings']]){
  b.textContent=b.textContent+' · '+label;
  b.addEventListener('click',()=>setMenu(false));
  menu.append(b);
@@ -120,7 +111,7 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  previous.setAttribute('aria-label','Previous recording screen');
  next.setAttribute('aria-label','Next recording screen');
  function navigate(delta){
- const screens=['Q','M','O'];
+ const screens=['Q','O'];
  const target=screens.indexOf(screen)+delta;
  if(target>=0&&target<screens.length){
  setMenu(false);setScreen(screens[target]);
@@ -168,7 +159,7 @@ export function openTeachingStudio(record,lang,explanation,{cleanOnOpen=false}={
  answerQuick.hidden=screen!=='Q';
  previous.hidden=!cleanMode||screen==='Q';
  next.hidden=!cleanMode||screen==='O';
- display.setAttribute('aria-pressed',String(!tools.hidden));answerQuick.disabled=screen!=='Q';answerQuick.setAttribute('aria-pressed',String(showAnswer&&!answerQuick.disabled));outroQuick.setAttribute('aria-pressed',String(screen==='O'));questionQuick.setAttribute('aria-pressed',String(screen==='Q'));middleQuick.setAttribute('aria-pressed',String(screen==='M'));}
+ display.setAttribute('aria-pressed',String(!tools.hidden));answerQuick.disabled=screen!=='Q';answerQuick.setAttribute('aria-pressed',String(showAnswer&&!answerQuick.disabled));outroQuick.setAttribute('aria-pressed',String(screen==='O'));questionQuick.setAttribute('aria-pressed',String(screen==='Q'));}
  function setToolsHidden(hidden){tools.hidden=hidden;shell.classList.toggle('studio-tools-hidden',hidden);syncQuick();if(hidden)menuToggle.focus({preventScroll:true});else hide.focus({preventScroll:true});}
  const hide=btn(tr('Hide tools (H)','Ocultar controles (H)'),()=>setToolsHidden(true));
  const close=btn(tr('Close studio','Cerrar estudio'),()=>d.close());
@@ -179,7 +170,7 @@ const handleKey=e=>{const key=e.key.toLowerCase();
  e.preventDefault();
  if(!e.repeat)navigate(key==='arrowleft'?-1:1);
  return;
- }if(!['h','c','a','o','q','s','f','m'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='c')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else if(key==='m')middleQuick.click();else questionQuick.click();};
+ }if(!['h','c','a','o','q','s','f'].includes(key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(!panel.hidden&&key!=='s')return;e.preventDefault();if(key==='s')settingsQuick.click();else if(key==='h'||key==='c')setToolsHidden(!tools.hidden);else if(key==='a')answerQuick.click();else if(key==='o')outroQuick.click();else if(key==='f')fullQuick.click();else questionQuick.click();};
  tools.append(el('span',tr('Font','Letra')),btn('−',()=>resize(size-2)),slider,btn('+',()=>resize(size+2)),sizeText,position,reveal,outroButton,full,hide,close);
- stage.append(lesson,middle,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(d.querySelector('#alnoor-question-flashcards'))closeQuestionFlashcards();clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
+ stage.append(lesson,outro);shell.append(tools,studioTevControls,stage,quick,panel);syncQuick();d.append(shell);document.body.append(d);d.addEventListener('keydown',handleKey);d.addEventListener('close',()=>{if(d.querySelector('#alnoor-question-flashcards'))closeQuestionFlashcards();clearInterval(timer);observer.disconnect();if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});d.remove();},{once:true});d.addEventListener("cancel",e=>{if(!panel.hidden){e.preventDefault();toggleSettings(false);}});d.showModal();resize(size);restart();if(cleanOnOpen)questionQuick.click();return d;
 }
