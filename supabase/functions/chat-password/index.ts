@@ -9,7 +9,7 @@ Deno.serve(async req=>{
  const verifier=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
  const verification=await verifier.auth.signInWithPassword({email:user.email!,password:b.current_password});
  requireValue(!verification.error&&verification.data.user?.id===user.id,'Current password incorrect');
- await verifier.auth.signOut();
+ await verifier.auth.signOut({scope:'local'});
  const update=await admin.auth.admin.updateUserById(user.id,{password:b.password});
  requireValue(!update.error,'Password could not be changed');
  checked(await admin.from('chat_profiles').update({must_change_password:false}).eq('id',user.id).eq('active',true));

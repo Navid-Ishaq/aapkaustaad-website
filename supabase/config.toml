@@ -28,3 +28,6 @@ verify_jwt = false
 
 [functions.learning]
 verify_jwt = false
+
+[functions.student-device]
+verify_jwt = false

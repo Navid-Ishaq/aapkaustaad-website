@@ -4,7 +4,7 @@ export const strong = (p: unknown): p is string => typeof p === 'string' && p.le
 export const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export function requireValue(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 export function checked<T>(result: {data:T;error:unknown}): T { if(result.error) throw new Error('Database operation failed'); return result.data; }
-export async function context(req: Request, maxBody=16000) {
+export async function context(req: Request, maxBody=16000, registration=false) {
  const origin = req.headers.get('origin');
  const allowed = (Deno.env.get('CHAT_ALLOWED_ORIGINS') || 'https://aapkaustaad.com,https://www.aapkaustaad.com').split(',').map(x=>x.trim());
  const headers: Record<string,string> = {'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
@@ -21,7 +21,14 @@ export async function context(req: Request, maxBody=16000) {
  const admin=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:{user},error}=await admin.auth.getUser(token);
  if(error || !user || user.is_anonymous) return {early:reply({error:'Invalid login'},401)};
- const {data:profile}=await admin.from('chat_profiles').select('*').eq('id',user.id).single();
+ // Normal requests read the profile under the caller's RLS policies. Only
+ // the device proof endpoint may inspect a profile before authorization.
+ const reader=registration ? admin : createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
+   global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}
+ });
+ const {data:profile,error:profileError}=await reader.from('chat_profiles').select('*').eq('id',user.id).single();
+ if(profileError && profileError.code!=='PGRST116')return {early:reply({error:'Account verification unavailable'},503)};
+ if(!profile)return {early:reply({error:'Please verify your student session.',code:'session_check'},403)};
  if(!profile?.active) return {early:reply({error:'Access revoked or not assigned'},403)};
  if(Number(req.headers.get('content-length')||0)>maxBody) return {early:reply({error:'Request too large'},413)};
  return {admin,user,profile,reply,url};
