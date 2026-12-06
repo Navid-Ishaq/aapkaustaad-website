@@ -1,11 +1,13 @@
+import {mountPricingAdmin} from './pricing-admin.js?v=1';
 import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4188';
 import {coursePicker} from './student-chat-courses.js?v=4188';
 import {createDeviceCell} from './student-security-panel.js?v=4195devices';
 // All account reads/changes go through the authenticated, server-authorized Edge Function.
-export function createAdminTools({edge,getClasses,status,element,button}) {
+export function createAdminTools({db,edge,getClasses,status,element,button}) {
  const $=id=>document.getElementById(id);
  let studentPage=0,teacherPage=0,isOwner=false,version=0,edit=null,saveBusy=false,deletion=null,deleteBusy=false;
  let studentSearch='',studentGeneration=0,searchTimer;
+ const closePricing=mountPricingAdmin(db,()=>isOwner);
  const searchInput=$('sc-student-search'),searchNote=$('sc-student-search-note');
  const deleteDialog=$('delete-dialog');
  function openDeletion(data){deletion=data;$('delete-confirm-form').reset();$('delete-error').textContent='';const account=data.kind==='account';$('delete-title').textContent=account?'Delete '+(data.p.role==='admin'?'Teacher Admin':'student')+' account':'Delete class history';$('delete-description').textContent=account?data.p.display_name+' · '+data.p.email:data.preview.class_name;$('delete-detail').textContent=account?'Login, profile and class memberships will be removed. Existing messages stay as '+(data.p.role==='admin'?'Former teacher':'Former student')+'.':data.preview.count+' messages before '+data.preview.before_date+' at 00:00 Europe/Madrid will be deleted. The selected date and later messages stay.';if(data.kind==='class'){$('delete-title').textContent='Delete class permanently';$('delete-description').textContent=data.preview.class_name;$('delete-detail').textContent='This class, '+data.preview.members+' memberships and all '+data.preview.count+' messages with their media will be permanently removed. Student accounts will remain. Type DELETE to confirm.';}deleteDialog.showModal();$('delete-word').focus();}
@@ -22,7 +24,7 @@ export function createAdminTools({edge,getClasses,status,element,button}) {
  const runChange=async fn=>{try{await fn();}catch(e){status(e.message||'Change failed',true);throw e;}};
  function closePopovers(){document.querySelectorAll('.sc-class-popover:popover-open').forEach(p=>p.hidePopover());}
  $('media-collect').onclick=async()=>{if(!isOwner)return;const button=$('media-collect');button.disabled=true;try{const result=await edge('chat-media',{action:'collect'});status(result.ok?'Unused media file cleanup complete.':'Some files are still queued. Please retry cleanup shortly.');}catch(e){status(e.message,true);}finally{button.disabled=false;}};
- function reset(){clearTimeout(searchTimer);studentGeneration++;studentSearch='';searchInput.value='';searchNote.textContent='';studentPage=0;teacherPage=0;document.querySelectorAll('.sc-course-dialog').forEach(d=>{d.close();d.remove();});version++;isOwner=false;closePopovers();document.querySelectorAll('.sc-class-popover').forEach(p=>p.remove());$('admin-students').replaceChildren();$('admin-teachers').replaceChildren();$('owner-panel').hidden=true;dialog.close();deleteDialog.close();$('account-edit-form').reset();edit=null;deletion=null;}
+ function reset(){closePricing?.();clearTimeout(searchTimer);studentGeneration++;studentSearch='';searchInput.value='';searchNote.textContent='';studentPage=0;teacherPage=0;document.querySelectorAll('.sc-course-dialog').forEach(d=>{d.close();d.remove();});version++;isOwner=false;closePopovers();document.querySelectorAll('.sc-class-popover').forEach(p=>p.remove());$('admin-students').replaceChildren();$('admin-teachers').replaceChildren();$('owner-panel').hidden=true;dialog.close();deleteDialog.close();$('account-edit-form').reset();edit=null;deletion=null;}
  function openEditor(p,kind){
   edit={p,kind};$('account-edit-form').reset();$('edit-error').textContent='';$('edit-title').textContent=(kind==='password'?'Reset password':kind==='email'?'Change email':'Edit name')+' · '+p.display_name;
   $('edit-value-label').textContent=kind==='password'?'New temporary password':kind==='email'?'Email address':'Display name';

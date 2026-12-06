@@ -13,7 +13,7 @@ let linkPreviews;
 import { setupAdminNavigation } from './student-chat-navigation.js?v=3.2';
 import { createMediaTools } from './student-chat-media.js';
 let mediaTools;
-import { createAdminTools } from './student-chat-admin.js?v=4195s';
+import { createAdminTools } from './student-chat-admin.js?v=4195pricing1';
 let adminTools;
 import { chatConfig } from './student-chat-config.js';
 const $=id=>document.getElementById(id);
@@ -38,7 +38,7 @@ function paintMessages(){const area=$('messages'),nearEnd=area.scrollHeight-area
 async function history(older=false){if(!current)return;const cid=current.id,ticket=epoch;let query=db.from('chat_messages').select('*').eq('class_id',cid).order('id',{ascending:false}).limit(50);if(older&&messages.size){const oldest=[...messages.values()].reduce((a,b)=>Number(a.id)<Number(b.id)?a:b);query=query.lt('id',oldest.id);}const rows=check(await query);if(ticket!==epoch||current?.id!==cid)return;rows.forEach(m=>messages.set(String(m.id),m));$('older').hidden=rows.length<50;paintMessages();}
 let chatView;
 async function selectClass(c,focusConversation=false){await clearChat();current=c;const ticket=epoch;$('class-title').textContent=c.name;$('message-form').hidden=false;document.querySelector('.sc-layout').classList.add('sc-chat-open');if(focusConversation){$('admin-panel').hidden=true;requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:'instant'});chatView?.fit();chatView?.focusMessage();});}$('connection').textContent='Connecting…';await loadClasses();if(ticket!==epoch)return;channel=db.channel('class:'+c.id+':'+ticket).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'class_id=eq.'+c.id},payload=>{if(ticket!==epoch)return;messages.set(String(payload.new.id),payload.new);paintMessages();}).subscribe(s=>{if(ticket!==epoch)return;$('connection').textContent=s==='SUBSCRIBED'?'Live':s==='CHANNEL_ERROR'||s==='TIMED_OUT'?'Reconnecting…':'Connecting…';if(s==='SUBSCRIBED')run(null,()=>history());});await history();}
-async function loadAdmin(saved=null,startup=false){if(profile?.role!=='admin')return;if(!adminTools)adminTools=createAdminTools({edge,getClasses:()=>classes,status,element,button});if(saved?.admin)adminTools.setPages(saved.studentPage,saved.teacherPage);if(startup){await adminTools.load();}else{await adminTools.load();await enrollment.load();}}
+async function loadAdmin(saved=null,startup=false){if(profile?.role!=='admin')return;if(!adminTools)adminTools=createAdminTools({db,edge,getClasses:()=>classes,status,element,button});if(saved?.admin)adminTools.setPages(saved.studentPage,saved.teacherPage);if(startup){await adminTools.load();}else{await adminTools.load();await enrollment.load();}}
 async function refreshAdmin(){await loadClasses();await loadAdmin();}
 function bindForm(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(e.submitter||$(id).querySelector('button[type=submit]')||$(id).querySelector('button'),fn);};}
 async function init(){const startupStart=performance.now();try{const {createClient}=await timed('Supabase module',()=>import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm'));db=createClient(chatConfig.url,chatConfig.publishableKey,{auth:secureAuthOptions()});
