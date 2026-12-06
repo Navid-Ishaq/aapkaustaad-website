@@ -13,7 +13,7 @@ let linkPreviews;
 import { setupAdminNavigation } from './student-chat-navigation.js?v=3.2';
 import { createMediaTools } from './student-chat-media.js';
 let mediaTools;
-import { createAdminTools } from './student-chat-admin.js?v=4195pricing3';
+import { createAdminTools } from './student-chat-admin.js?v=4195homecontent1';
 let adminTools;
 import { chatConfig } from './student-chat-config.js';
 const $=id=>document.getElementById(id);

@@ -1,3 +1,4 @@
+import {mountHomeContent} from './home-content-admin.js?v=1';
 import {mountPricingAdmin} from './pricing-admin.js?v=2';
 import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4188';
 import {coursePicker} from './student-chat-courses.js?v=4188';
@@ -7,7 +8,7 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
  const $=id=>document.getElementById(id);
  let studentPage=0,teacherPage=0,isOwner=false,version=0,edit=null,saveBusy=false,deletion=null,deleteBusy=false;
  let studentSearch='',studentGeneration=0,searchTimer;
- const closePricing=mountPricingAdmin(db,()=>isOwner);
+ const closePricing=mountPricingAdmin(db,()=>isOwner); const closeHomeContent=mountHomeContent(db,()=>isOwner);
  const searchInput=$('sc-student-search'),searchNote=$('sc-student-search-note');
  const deleteDialog=$('delete-dialog');
  function openDeletion(data){deletion=data;$('delete-confirm-form').reset();$('delete-error').textContent='';const account=data.kind==='account';$('delete-title').textContent=account?'Delete '+(data.p.role==='admin'?'Teacher Admin':'student')+' account':'Delete class history';$('delete-description').textContent=account?data.p.display_name+' · '+data.p.email:data.preview.class_name;$('delete-detail').textContent=account?'Login, profile and class memberships will be removed. Existing messages stay as '+(data.p.role==='admin'?'Former teacher':'Former student')+'.':data.preview.count+' messages before '+data.preview.before_date+' at 00:00 Europe/Madrid will be deleted. The selected date and later messages stay.';if(data.kind==='class'){$('delete-title').textContent='Delete class permanently';$('delete-description').textContent=data.preview.class_name;$('delete-detail').textContent='This class, '+data.preview.members+' memberships and all '+data.preview.count+' messages with their media will be permanently removed. Student accounts will remain. Type DELETE to confirm.';}deleteDialog.showModal();$('delete-word').focus();}
@@ -24,7 +25,7 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
  const runChange=async fn=>{try{await fn();}catch(e){status(e.message||'Change failed',true);throw e;}};
  function closePopovers(){document.querySelectorAll('.sc-class-popover:popover-open').forEach(p=>p.hidePopover());}
  $('media-collect').onclick=async()=>{if(!isOwner)return;const button=$('media-collect');button.disabled=true;try{const result=await edge('chat-media',{action:'collect'});status(result.ok?'Unused media file cleanup complete.':'Some files are still queued. Please retry cleanup shortly.');}catch(e){status(e.message,true);}finally{button.disabled=false;}};
- function reset(){closePricing?.();clearTimeout(searchTimer);studentGeneration++;studentSearch='';searchInput.value='';searchNote.textContent='';studentPage=0;teacherPage=0;document.querySelectorAll('.sc-course-dialog').forEach(d=>{d.close();d.remove();});version++;isOwner=false;$('pricing-admin-open').hidden=true;closePopovers();document.querySelectorAll('.sc-class-popover').forEach(p=>p.remove());$('admin-students').replaceChildren();$('admin-teachers').replaceChildren();$('owner-panel').hidden=true;dialog.close();deleteDialog.close();$('account-edit-form').reset();edit=null;deletion=null;}
+ function reset(){closePricing?.();closeHomeContent?.();clearTimeout(searchTimer);studentGeneration++;studentSearch='';searchInput.value='';searchNote.textContent='';studentPage=0;teacherPage=0;document.querySelectorAll('.sc-course-dialog').forEach(d=>{d.close();d.remove();});version++;isOwner=false;$('pricing-admin-open').hidden=true;$('home-content-open').hidden=true;closePopovers();document.querySelectorAll('.sc-class-popover').forEach(p=>p.remove());$('admin-students').replaceChildren();$('admin-teachers').replaceChildren();$('owner-panel').hidden=true;dialog.close();deleteDialog.close();$('account-edit-form').reset();edit=null;deletion=null;}
  function openEditor(p,kind){
   edit={p,kind};$('account-edit-form').reset();$('edit-error').textContent='';$('edit-title').textContent=(kind==='password'?'Reset password':kind==='email'?'Change email':'Edit name')+' · '+p.display_name;
   $('edit-value-label').textContent=kind==='password'?'New temporary password':kind==='email'?'Email address':'Display name';
@@ -120,7 +121,7 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
  function changeSearch(){clearTimeout(searchTimer);studentGeneration++;studentSearch=searchInput.value.trim();studentPage=0;closePopovers();$('admin-students').replaceChildren();searchNote.textContent='Searching students…';searchTimer=setTimeout(()=>loadStudents().catch(e=>status(e.message,true)),300);}
  searchInput.addEventListener('input',changeSearch);
  $('sc-student-search-clear').onclick=()=>{searchInput.value='';changeSearch();searchInput.focus();};
- async function load(){const ticket=version;const data=await loadStudents();if(ticket!==version)return;if(data){isOwner=data.is_owner;$('pricing-admin-open').hidden=!isOwner;$('owner-panel').hidden=!isOwner;$('owner-badge').hidden=!isOwner;}
+ async function load(){const ticket=version;const data=await loadStudents();if(ticket!==version)return;if(data){isOwner=data.is_owner;$('pricing-admin-open').hidden=!isOwner;$('home-content-open').hidden=!isOwner;$('owner-panel').hidden=!isOwner;$('owner-badge').hidden=!isOwner;}
   const selectedClasses=new Set([...$('student-classes').querySelectorAll('input:checked')].map(x=>x.value));$('admin-classes').replaceChildren();$('student-classes').replaceChildren();
   const wrapper=element('div',undefined,'sc-class-table-wrap');wrapper.tabIndex=0;wrapper.setAttribute('role','region');wrapper.setAttribute('aria-label','Class management');const table=element('table',undefined,'sc-class-table'),head=element('thead'),heading=element('tr');for(const title of ['Class name','Admin/Teacher Voice','Student Voice','Image Upload','Actions']){const th=element('th',title);th.scope='col';heading.append(th);}head.append(heading);const tbody=element('tbody');table.append(head,tbody);wrapper.append(table);$('admin-classes').append(wrapper);
   for(const c of getClasses()){

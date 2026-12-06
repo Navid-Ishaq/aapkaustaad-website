@@ -118,3 +118,9 @@
     font-weight: 800;
     cursor: pointer;
 }
+
+/* Home content controls */
+body dialog.pricing-result h2{color:#ffe09a!important;-webkit-text-fill-color:#ffe09a!important}
+#student-chat #admin-shortcuts #home-content-open:not([hidden]){display:inline-flex;background:linear-gradient(120deg,#10344d,#087d76)!important;color:white!important;border:1px solid #e8c66d;border-radius:8px;padding:12px 15px;font-weight:700;cursor:pointer}
+#student-chat #admin-shortcuts #home-content-open[hidden]{display:none!important}
+.home-content-editor label{display:grid;gap:6px;margin:12px 0}.home-content-editor select,.home-content-editor textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #aac5d3;border-radius:8px}.home-content-editor input[type=checkbox]{width:auto}.home-content-preview{padding:24px;border-radius:14px;color:white;text-align:center;overflow-wrap:anywhere}.home-content-preview p,.home-content-preview strong{color:white!important}.home-content-preview h3{font-family:Arial,sans-serif!important;font-style:normal!important}.home-content-actions{position:sticky;bottom:0;background:white;padding:10px;border-top:1px solid #d6e4ec}.home-content-actions p{font-weight:bold}
