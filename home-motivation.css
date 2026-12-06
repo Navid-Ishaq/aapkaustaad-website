@@ -41,3 +41,10 @@
 #an-motivation-show .an-mot-stage #an-mot-heading {
     color: #FFEB3B !important;
 }
+
+/* AL-NOOR Balanced Slide Typography V4 */
+#an-motivation-show .an-mot-stage #an-mot-copy {
+    font-size: 0.70em !important;
+    line-height: 1.8 !important;
+    font-weight: 400 !important;
+}
