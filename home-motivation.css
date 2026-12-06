@@ -20,3 +20,24 @@
 #an-motivation-show .an-mot-stage[lang="ur"]{font-family:Arial,"Noto Naskh Arabic",sans-serif!important}
 #an-motivation-show .an-mot-stage p{font-family:inherit!important;font-size:.5em!important}
 #an-motivation-show .an-mot-stage strong{font-family:inherit!important;font-size:.75em!important}
+
+/* AL-NOOR Stable Urdu Heading V3 */
+
+#an-motivation-show .an-mot-stage[lang="ur"] #an-mot-heading {
+    font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+    font-weight: 700 !important;
+    font-style: normal !important;
+    font-size: 1em !important;
+    line-height: 1.65 !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    text-transform: none !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+    text-shadow: none !important;
+}
+
+#an-motivation-show .an-mot-stage #an-mot-heading {
+    color: #FFEB3B !important;
+}
