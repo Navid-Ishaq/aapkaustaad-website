@@ -13,7 +13,7 @@ let linkPreviews;
 import { setupAdminNavigation } from './student-chat-navigation.js?v=3.2';
 import { createMediaTools } from './student-chat-media.js';
 let mediaTools;
-import { createAdminTools } from './student-chat-admin.js?v=4195pricing1';
+import { createAdminTools } from './student-chat-admin.js?v=4195pricing2';
 let adminTools;
 import { chatConfig } from './student-chat-config.js';
 const $=id=>document.getElementById(id);
@@ -82,4 +82,3 @@ window.addEventListener('chat:refresh-admin',()=>run(null,refreshAdmin));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&profile)run(null,async()=>{await security.revalidate();await loadClasses();});});
 }catch(e){status('Student Chat could not load: '+(e.message||'Please try again later.'),true);}finally{document.documentElement.classList.remove('sc-restoring-navigation');requestAnimationFrame(()=>{chatView?.fit();chatView?.focusMessage();});console.table([...startupTimings,{stage:'Total initialization',ms:Math.round(performance.now()-startupStart)}]);}}
 init();
-

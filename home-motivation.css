@@ -1,0 +1,18 @@
+#an-motivation-show{box-sizing:border-box;overflow:hidden;border:1px solid #d8b65f;border-radius:24px;background:#10344d;color:#fff;text-align:center;padding:clamp(14px,3vw,30px);box-shadow:0 12px 30px #10344d26;font-family:Inter,Arial,sans-serif}
+#an-motivation-show .an-mot-brand,#an-motivation-show .an-mot-promo{color:#ffe09a;font-weight:800;font-size:clamp(15px,2.2vw,24px);text-decoration:none;text-shadow:0 0 12px #f4d18266}
+#an-motivation-show .an-mot-langs,#an-motivation-show .an-mot-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+#an-motivation-show button{font:600 15px/1.4 Arial,sans-serif;cursor:pointer;background:#fff;color:#10344d;border:1px solid #d6e4ec;border-radius:8px;padding:8px 13px}
+#an-motivation-show button[aria-pressed=true]{background:#087d76;color:#fff;border-color:#efd18a}
+#an-motivation-show button:focus-visible,#an-motivation-show a:focus-visible{outline:3px solid #efd18a;outline-offset:3px}
+#an-motivation-show .an-mot-stage{display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:290px;padding:clamp(18px,4vw,36px);border-radius:16px;font-size:clamp(30px,4vw,48px);background:linear-gradient(120deg,#10344d,#116a70);transition:background .35s ease}
+#an-motivation-show .an-mot-stage[data-tone="1"]{background:linear-gradient(125deg,#30234c,#705087)}
+#an-motivation-show .an-mot-stage[data-tone="2"]{background:linear-gradient(125deg,#174331,#317653)}
+#an-motivation-show h2{color:#ffe09a!important;font-size:1em;line-height:1.45;margin:0}
+#an-motivation-show .an-mot-stage[data-tone="1"] h2{color:#f9d5ff!important}
+#an-motivation-show .an-mot-stage[data-tone="2"] h2{color:#d5ffd9!important}
+#an-motivation-show p{color:#fff!important;font-size:.5em;line-height:1.8;margin:0}
+#an-motivation-show strong{color:#fff;font-size:.75em;line-height:1.5}
+#an-motivation-show .an-mot-promo{display:block;padding:8px;animation:an-mot-glow 3s ease-in-out infinite alternate}
+@keyframes an-mot-glow{from{text-shadow:0 0 3px #f4d18255}to{text-shadow:0 0 15px #f4d182aa}}
+@media(max-width:600px){#an-motivation-show .an-mot-stage{min-height:320px;font-size:30px}#an-motivation-show .an-mot-stage p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#an-motivation-show *{animation:none!important;transition:none!important}}
