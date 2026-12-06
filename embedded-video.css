@@ -1,0 +1,73 @@
+/* AL-NOOR Embedded Video Player V1 */
+
+.an-video-dialog {
+    width: min(960px, 94vw);
+    max-height: 92dvh;
+    box-sizing: border-box;
+    overflow: auto;
+    border: 2px solid #efd18a;
+    border-radius: 20px;
+    background: #10344d;
+    color: #ffffff;
+    padding: 18px;
+    box-shadow: 0 20px 70px #00000066;
+    font-family: Arial, sans-serif;
+}
+
+.an-video-dialog::backdrop {
+    background: #071c2cbb;
+}
+
+.an-video-dialog .an-player-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.an-video-dialog h2 {
+    color: #FFEB3B !important;
+    font-size: clamp(18px, 2.5vw, 26px);
+    margin: 0;
+}
+
+.an-video-dialog button {
+    background: #efd18a;
+    color: #10344d;
+    border: 0;
+    border-radius: 9px;
+    padding: 10px 18px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.an-video-dialog iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 12px;
+    background: #000;
+}
+
+.an-video-dialog .an-player-footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: #dcecf2;
+}
+
+.an-video-dialog .an-player-footer a {
+    color: #efd18a !important;
+}
+
+@media (max-width: 600px) {
+    .an-video-dialog {
+        padding: 10px;
+        border-radius: 12px;
+    }
+}
