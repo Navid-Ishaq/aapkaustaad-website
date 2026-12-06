@@ -37,3 +37,84 @@
         font-size: 18px;
     }
 }
+
+/* AL-NOOR Pricing Polish V3 */
+.price-select label[for="course-select"] {
+    display: block;
+    font-size: clamp(20px, 2.2vw, 26px);
+    font-weight: 800;
+    color: #087d68;
+    text-shadow: 0 0 14px #14b88b30;
+}
+
+#course-select {
+    display: block;
+    width: 460px;
+    max-width: 100%;
+    box-sizing: border-box;
+    appearance: none;
+    padding: 14px 14px 14px 42px;
+    border: 2px solid #087d76;
+    border-radius: 12px;
+    background-color: #f2fbf8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23087d76' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 12px center;
+    background-size: 20px;
+    box-shadow: 0 3px 14px #087d7618;
+}
+
+#course-select:focus-visible {
+    outline: 3px solid #e8c66d;
+    outline-offset: 3px;
+}
+
+.pricing-editor button[type="submit"] {
+    background: linear-gradient(120deg,#10344d,#087d76);
+    color: white;
+    font-weight: 800;
+    padding: 12px 24px;
+}
+
+.pricing-result {
+    width: min(460px, 90vw);
+    box-sizing: border-box;
+    padding: 30px;
+    border: 2px solid #efd18a;
+    border-radius: 22px;
+    background: linear-gradient(135deg,#10344d,#087d76);
+    color: white;
+    text-align: center;
+    font-family: Arial,sans-serif;
+    box-shadow: 0 0 36px #087d7660;
+}
+
+.pricing-result::backdrop {
+    background: #102f4799;
+}
+
+.pricing-result h2 {
+    color: white;
+    font-size: 26px;
+    margin: 14px 0;
+}
+
+.pricing-result p {
+    color: white;
+    line-height: 1.6;
+}
+
+.pricing-result .result-icon {
+    font-size: 60px;
+    color: #efd18a;
+}
+
+.pricing-result button {
+    background: #efd18a;
+    color: #10344d;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 32px;
+    font-weight: 800;
+    cursor: pointer;
+}

@@ -1,4 +1,4 @@
-import {mountPricingAdmin} from './pricing-admin.js?v=1';
+import {mountPricingAdmin} from './pricing-admin.js?v=2';
 import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4188';
 import {coursePicker} from './student-chat-courses.js?v=4188';
 import {createDeviceCell} from './student-security-panel.js?v=4195devices';
