@@ -1,5 +1,5 @@
 import {brandVisualImage} from './visual-studio.js?v=41942';
-import {mountTeachingModes} from './teaching-modes.js?v=41852';
+import {mountTeachingModes} from './teaching-modes.js?v=4195-vocabno1';
 import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41942';
 
 

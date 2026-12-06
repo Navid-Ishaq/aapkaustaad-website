@@ -25,8 +25,8 @@ export function teachingView(q,mode){const d=q.teaching,wrap=node('section',unde
   for(const key of ['urdu','roman']){const t=d[key],section=languageNode('section',undefined,key,'tev-explanation tev-'+key),ol=node('ol');section.append(node('h3',key==='urdu'?'سمجھنے کی بات':'Samajhne ki baat'));t.explanation.forEach(s=>ol.append(node('li',s)));section.append(ol,node('p',t.remember,'tev-remember'));wrap.append(section);}
  }else if(mode==='V'){
   const h=node('h2','Important Vocabulary · اہم الفاظ','tev-heading'),scroll=node('div',undefined,'tev-table-scroll'),table=node('table',undefined,'tev-table'),head=node('thead'),body=node('tbody'),row=node('tr');
-  const columns=[0,1,2,3].filter(i=>d.vocabulary.every(r=>textOK(r[i])));for(const i of columns){const th=node('th',['English','Español','Roman Urdu','اردو'][i]);th.scope='col';row.append(th);}head.append(row);
-  d.vocabulary.forEach(r=>{const tr=node('tr');columns.forEach(i=>{const td=node('td',r[i]);if(i===3){td.dir='rtl';td.lang='ur';}if(i===2)td.lang='ur-Latn';tr.append(td);});body.append(tr);});table.append(head,body);scroll.append(table);wrap.append(h,scroll);
+  const columns=[0,1,2,3].filter(i=>d.vocabulary.every(r=>textOK(r[i])));const serial=node('th','S.No.','tev-vocab-serial');serial.scope='col';row.append(serial);for(const i of columns){const th=node('th',['English','Español','Roman Urdu','اردو'][i]);th.scope='col';row.append(th);}head.append(row);
+  d.vocabulary.forEach((r,index)=>{const tr=node('tr');tr.append(node('td',String(index+1),'tev-vocab-serial'));columns.forEach(i=>{const td=node('td',r[i]);if(i===3){td.dir='rtl';td.lang='ur';}if(i===2)td.lang='ur-Latn';tr.append(td);});body.append(tr);});table.append(head,body);scroll.append(table);wrap.append(h,scroll);
  }return wrap;
 }
 export function mountTeachingModes({q,controls,question,options,normal,alternate,onMode,allowExplanation=true,buttonClass='tev-circle',initial='',positionKey='studio',flashLanguages={en:true,es:true}}){

@@ -1,6 +1,6 @@
 import {smartConfirm} from '../smart-dialog.js?v=4188';
-import {openAskAI,openDescription,renderTeaching} from './smart-teaching.js?v=4152';
-import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=41964';
+import {openAskAI,openDescription,renderTeaching} from './smart-teaching.js?v=4195-vocabno1';
+import {VIDEO_KEYS,questionLang,langLabel,available,dedicated,videoInfo,openTeachingStudio} from './video-studio.js?v=4195-vocabno1';
 import {MAX_LEARNING_IMAGES,openVisualStudio,decorateVisualImage} from './visual-studio.js?v=41942';
 // Admin editor. All reads/writes are authorized by the Learning Edge Function.
 export async function openMcqEditor(api,{courseId,testId,index=0,onSaved}={}){

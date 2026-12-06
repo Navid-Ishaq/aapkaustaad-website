@@ -17,3 +17,5 @@
 .question-toolbox-body.tev-only>:not(.tev-controls){display:none!important}
 @media(max-width:600px){.tev-table{min-width:520px}.tev-explanation{padding:10px}.tev-studio-controls{left:8px}}
 #alnoor-video-studio .studio-shell:not(.studio-tools-hidden) .tev-studio-controls{position:static;padding:6px 16px 0}
+
+.tev-table .tev-vocab-serial{width:1%;white-space:nowrap;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
