@@ -120,3 +120,23 @@ body.alnoor-live-class>main{max-width:none;padding:0 40px 24px;margin:0 auto}
     background: #10344d !important;
     color: #ffffff !important;
 }
+
+
+/* LIVE-MORE-TESTS */
+.live-class-view .live-more-tests {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    padding: 6px 0;
+    font-size: clamp(22px,2.2vw,36px);
+    font-weight: 900;
+    line-height: 1.25;
+    text-align: center;
+    color: #10354d;
+    overflow-wrap: anywhere;
+}
+
+.live-class-view .live-cinema-on .live-more-tests {
+    color: #ffffff !important;
+}
