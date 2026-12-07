@@ -1,3 +1,4 @@
+import {openMcqCinema,closeMcqCinema} from './mcq-cinema.js?v=1';
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4195-vocabno1';
 import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41942';
@@ -30,7 +31,7 @@ function learningAlert(message){
  if(!d.open)d.showModal();
 }
 async function run(fn){if(busy)return;busy=true;$('status').classList.remove('course-success');$('status').textContent='';try{await fn()}catch(e){learningAlert(e.message)}finally{busy=false}}
-function clear(keepWorkspaceFullscreen=false){closeVisualViewer();closeCourseSwitcher();closeQuestionFlashcards();clearLiveClass(attempt);clearWorkspace(attempt,keepWorkspaceFullscreen);closeTestDialog();view.classList.remove('test-active-view');forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
+function clear(keepWorkspaceFullscreen=false){closeMcqCinema();closeVisualViewer();closeCourseSwitcher();closeQuestionFlashcards();clearLiveClass(attempt);clearWorkspace(attempt,keepWorkspaceFullscreen);closeTestDialog();view.classList.remove('test-active-view');forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
 // Keep only navigation preferences and the attempt identifier in tab storage.
 const resumeKey='alnoor-learning-resume-v1';
 let resumeUser=null;
@@ -223,6 +224,17 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
   const state=a.classView;const known=correctIndex(q,fb);const answer=button('A',async()=>{if(attempt!==a||a.classView!==state||!liveAllowed(a))return;if(control?.mode==='E'||control?.mode==='V')control.setMode('');if(state.reveals.has(i)){state.reveals.delete(i);paintAnswer();return;}let correct=known;if(correct===null){const record=await api('question-snapshot',{attempt:a.attempt.id,index:sourceIndex(a,i),edited:!!edited});if(attempt!==a||a.classView!==state||a.index!==i||!liveAllowed(a))return;if(!sameVisibleQuestion(q,record.question,{es:!!a.permissions.es,en:!!a.permissions.en,edited:!!edited}))throw Error('Question changed. Reload the current lesson before revealing the answer.');correct=correctIndex(record.question,null);}if(correct===null)throw Error('Correct answer unavailable');state.reveals.set(i,correct);paintAnswer();},'tev-circle');answer.title='Reveal / hide correct answer';answer.setAttribute('aria-label',answer.title);
   function paintAnswer(){const correct=state.reveals.get(i);answer.setAttribute('aria-pressed',String(state.reveals.has(i)));tevOptions.forEach((b,j)=>{b.classList.toggle('correct',j===correct);b.classList.remove('wrong');});}
   const t=[...tevControls.children].find(b=>b.textContent==='T');if(t)t.after(answer);else tevControls.prepend(answer);paintAnswer();
+ }
+ // Independent cinema: read-only, authorized practice/review only; never active exam.
+ if(!inClass&&!mockCourse&&(a.mode==='practice'||a.result)){
+  const cinema=button('▣ MCQ Cinema',()=>{
+   const alive=()=>attempt===a&&!!account&&(a.mode==='practice'||!!a.result)&&!a.classView;
+   const teacher=!!account?.teacher;
+   openMcqCinema({total:a.questions.length,start:i,title:a.t.name,languages:{en:!!a.en,es:!!a.es},teacher,active:alive,
+    load:async j=>{const r=await api('question',{attempt:a.attempt.id,index:j});if(!alive()||!await verifyAttemptLanguages(a,r.permissions))return null;return r.question;},
+    exportRecord:teacher?async()=>{if(!alive()||!account?.teacher)throw Error('Administrator required');const record=await api('export-test',{test:a.t.id});return {record,privateImage:async args=>{if(!alive()||!account?.teacher)throw Error('Administrator required');return (await api('export-image',args)).data;}};}:null});
+  },'mcq-shortcut');
+  cinema.title='Independent full-screen MCQ presentation';questionHeader.append(cinema);
  }
  if(!inClass)workspaceQuickToolbar(a,questionHeader,toolbox,tevControls);
  return panel}
