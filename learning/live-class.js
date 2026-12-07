@@ -12,6 +12,21 @@ export function buildClassChrome({a,toolbar,layout,nav,panel,enterExit,change,go
  for(const k of ['T','A','E','V','P','W','Q']){const existing=teaching&&[...teaching.children].find(b=>b.textContent===k);if(existing)left.append(existing);else{const b=control(k,k+' not available',()=>{});b.disabled=true;left.append(b);}}
  for(const [k,letter,label] of [['es','S','Español'],['en','D','English']]){const b=control(letter,label+' — show / hide',()=>change(()=>toggleLanguage(a,k)),!!a[k]);b.disabled=!a.permissions[k];langs.append(b);}
  right.append(control('F','Exit Live Class full screen',enterExit,true,'live-display'),control('C','Show / hide display controls',()=>change(()=>{state.controls=!state.controls;}),state.controls,'live-display'),control('N','Navigator: '+state.navigator+' — click to change',()=>change(()=>{state.navigator=nextNavigator(state.navigator);}),state.navigator!=='hidden','live-display'),control('G','Image: '+(a.imgSide?'Right':'Below')+' — click to change',()=>change(()=>{a.imgSide=!a.imgSide;}),!a.imgSide,'live-display'));
+
+ // LIVE-CLASS-CINEMA-K
+ const cinemaPalette=['#004951','#a92734','#510798','#1429b4','#075326','#a93508','#90065c','#00636f','#213c70','#633954','#355645','#473d87','#165b88','#744326','#244e55','#56335e','#304c82','#803644','#32613b','#663d17','#345b79','#6c286b','#203d57','#5b4931','#28645c','#593753','#374775','#783526','#31514b','#452d65'];
+ layout.classList.toggle('live-cinema-on',!!state.cinema);
+ layout.style.setProperty('--live-cinema-bg',cinemaPalette[a.index%cinemaPalette.length]);
+ const cinematic=control(
+  'K',
+  state.cinema?'Cinematic colours: ON':'Cinematic colours: OFF',
+  ()=>change(()=>{state.cinema=!state.cinema;}),
+  !!state.cinema,
+  'live-display live-cinema-toggle'
+ );
+ cinematic.textContent=state.cinema?'K ON':'K OFF';
+ right.append(cinematic);
+
  const header=panel.querySelector('.question-toolbox-header');if(header)for(const b of [...header.querySelectorAll('button')])right.append(b);
  top.append(left,langs,right);
  toolbar.classList.add('live-class-toolbar');toolbar.hidden=!state.controls;

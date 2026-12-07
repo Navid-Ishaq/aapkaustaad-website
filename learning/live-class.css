@@ -42,3 +42,81 @@ body.alnoor-live-class>main{max-width:none;padding:0 40px 24px;margin:0 auto}
 .live-class-view .live-class-arrow{position:fixed;top:50%;transform:translateY(-50%);z-index:85;display:flex;align-items:center;justify-content:center;width:30px;height:56px;padding:0;background:#f3f7fa;color:#10354d;border:1px solid #dce5ed;border-radius:9px;font:30px system-ui;box-shadow:0 2px 8px #102d4310}
 .live-class-view .live-prev{left:5px}.live-class-view .live-next{right:5px}
 @media(max-width:850px){.live-class-view .live-class-top{grid-template-columns:1fr auto;gap:8px}.live-class-view .live-class-right{grid-column:1/-1;justify-content:flex-end}.live-class-view .live-class-top button{width:32px;height:32px;flex-basis:32px}body.alnoor-live-class>main{padding:0 32px 16px}.live-class-view .live-class-arrow{width:25px}}
+
+
+/* LIVE-CLASS-CINEMA-K */
+
+.live-class-view .live-class-top .live-cinema-toggle {
+    width: auto;
+    flex-basis: auto;
+    padding: 0 12px;
+    border-radius: 18px;
+    white-space: nowrap;
+}
+
+.live-class-view .live-cinema-toggle[aria-pressed=true] {
+    background: #087d76;
+    outline-color: #087d76;
+}
+
+.live-class-view .live-cinema-on {
+    background: var(--live-cinema-bg);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.live-class-view .live-cinema-on .question-panel {
+    background: var(--live-cinema-bg);
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.live-class-view .live-cinema-on .question-panel
+:is(h1,h2,h3,p,span,strong,li,td,th,div,section) {
+    color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+.live-class-view .live-cinema-on .question-panel .option {
+    background: rgba(255,255,255,.10);
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,.45);
+}
+
+.live-class-view .live-cinema-on .question-panel .option.correct {
+    background: #137443 !important;
+    border-color: #ffffff !important;
+}
+
+.live-class-view .live-cinema-on .question-panel
+:is(.tev-view,.tev-heading,.tev-explanation,.tev-pair,.tev-remember) {
+    background: transparent !important;
+    border-color: rgba(255,255,255,.40);
+}
+
+.live-class-view .live-cinema-on .tev-table {
+    background: transparent !important;
+    color: #ffffff !important;
+}
+
+.live-class-view .live-cinema-on .tev-table tbody tr:nth-child(odd),
+.live-class-view .live-cinema-on .tev-table tbody tr:nth-child(odd) td {
+    background: rgba(0,0,0,.12) !important;
+    color: #ffffff !important;
+}
+
+.live-class-view .live-cinema-on .tev-table tbody tr:nth-child(even),
+.live-class-view .live-cinema-on .tev-table tbody tr:nth-child(even) td {
+    background: rgba(255,255,255,.10) !important;
+    color: #ffffff !important;
+}
+
+.live-class-view .live-cinema-on .tev-table thead th {
+    background: rgba(0,0,0,.25) !important;
+    color: #ffffff !important;
+}
+
+.live-class-view .live-cinema-on .alnoor-visual-banner {
+    background: #10344d !important;
+    color: #ffffff !important;
+}
