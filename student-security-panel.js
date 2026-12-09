@@ -10,7 +10,7 @@ export async function openDevicePanel(student,{edge,element,onState,chooseKeep=f
   dialog.addEventListener('close',()=>{dialog.remove();},{once:true});
   const head=element('h2','Device security · '+student.display_name);
   const form=element('fieldset');
-  const note=element('p','Loading registered browsers…','sc-muted');
+  const note=element('p','Loading registered browsersâ€¦','sc-muted');
   note.setAttribute('role','status');
   const close=element('button','Close','alnoor-panel-done');
   close.type='button';close.onclick=()=>dialog.close();
@@ -64,7 +64,21 @@ export async function openDevicePanel(student,{edge,element,onState,chooseKeep=f
       state=await action(operation,{device_id,revision:state.revision});
       onState?.(state);
       if(dialog.open){draw();note.textContent='Device settings saved.';}
-    }catch(error){note.textContent=error.message;}finally{form.disabled=false;close.disabled=false;}
+    }catch(error){
+      try{
+        state=await action('list');
+        if(dialog.open){
+          draw();
+          onState?.(state);
+          note.textContent='Device settings refreshed. Review the current registrations and confirm your change again.';
+        }
+      }catch(refreshError){
+        if(dialog.open){
+          form.replaceChildren();
+          note.textContent='Unable to refresh device settings. Close and reopen Manage Security.';
+        }
+      }
+    }finally{form.disabled=false;close.disabled=false;}
   }
   try{state=await action('list');if(dialog.open){draw();onState?.(state);note.textContent=chooseKeep?'Choose the browser to keep, then select 1 Device · R.':'';}}
   catch(error){note.textContent=error.message;}
@@ -82,38 +96,23 @@ function drainDeviceReads(){
 }
 export function createDeviceCell(student,{edge,element}){
   const cell=element('td',undefined,'sc-device-cell');
-  const select=element('select',undefined,'sc-small-button sc-device-manage');
-  select.style.maxWidth='118px';select.setAttribute('aria-label','Device allowance for '+student.display_name);select.disabled=true;cell.append(select);
-  let busy=false,state=null;
-  const action=(operation,extra={})=>edge('chat-admin',{action:'student-device-security',user_id:student.id,operation,...extra}).then(r=>r.data);
-  function draw(next){
-    if(!next||typeof next.unlimited!=='boolean'||!Array.isArray(next.devices)||!Number.isSafeInteger(next.revision))throw Error('Device policy unavailable');
-    state=next;select.replaceChildren();
-    for(const [value,text] of [['disable','1 Device · R'],['enable','2 Devices · R'],['unlimited','Unlimited · U'],['manage','Manage browsers…']]){
-      const option=element('option',text);option.value=value;select.append(option);
-    }
-    select.value=next.unlimited?'unlimited':next.allow_second?'enable':'disable';select.title='R = Restricted; U = Unrestricted. One active session remains allowed.';
-  }
-  async function refresh(){
-    if(!cell.isConnected)return;
-    try{draw(await action('list'));}catch(e){state=null;select.replaceChildren();const retry=element('option','Retry');retry.value='retry';select.append(retry);const prompt=element('option','Reload device policy');prompt.value='reload';select.append(prompt);select.title=e.message||'Device status unavailable';}
-    finally{select.disabled=busy;}
-  }
-  select.onchange=async()=>{
-    if(busy)return;const operation=select.value;
-    if(!state){await refresh();return;}
-    const old=state.unlimited?'unlimited':state.allow_second?'enable':'disable';select.value=old;
-    if(operation===old)return;
-    busy=true;select.disabled=true;
+  const button=element('button','Manage Security','sc-small-button sc-device-manage');
+
+  button.type='button';
+  button.style.whiteSpace='nowrap';
+  button.setAttribute('aria-label','Manage Security for '+student.display_name);
+  button.title='Manage device allowance and registered browsers';
+
+  button.onclick=async()=>{
+    if(button.disabled)return;
+    button.disabled=true;
     try{
-      if(operation==='manage'||(operation==='disable'&&state.devices.length>1)){
-        await openDevicePanel(student,{edge,element,onState:draw,chooseKeep:operation==='disable'});return;
-      }
-      const message=operation==='unlimited'?'Allow unlimited registered browsers for this student? One active session remains enforced.':operation==='enable'?'Allow two registered browsers? If necessary, retain the active browser and most recent registration, removing excess registrations.':'Limit this student to one registered browser?';
-      if(!await smartConfirm(message,{title:'AL-NOOR device security',kind:'policy',confirmText:'Confirm change'}))return;
-      draw(await action(operation,{device_id:operation==='disable'?(state.devices[0]?.id||null):null,revision:state.revision}));
-    }catch(error){select.title=error.message;await refresh();window.alert(error.message||'Device policy update not confirmed.');}
-    finally{busy=false;select.disabled=false;}
+      await openDevicePanel(student,{edge,element});
+    }finally{
+      button.disabled=false;
+    }
   };
-  deviceReads.push(refresh);drainDeviceReads();return cell;
+
+  cell.append(button);
+  return cell;
 }

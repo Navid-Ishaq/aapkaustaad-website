@@ -95,8 +95,8 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
   for(const title of ['Name','Email','Password',kind==='teachers'?'Role':'Classes',...(kind==='students'?['Courses','Language']:[]),kind==='teachers'?'Admin access':'Chat access',...(kind==='students'?['Devices']:[]),'Actions']){
    const th=element('th',title);hr.append(th);
    if(title==='Devices'&&kind==='students'&&isOwner){
-    const bulk=element('select');bulk.title='Device policy for all students (R = restricted, U = unrestricted)';bulk.setAttribute('aria-label','Bulk device policy for all students');bulk.style.width='3.2em';
-    for(const [value,label] of [['','⚙'],['disable','Restrict all · 1 Device'],['unlimited','Unrestrict all · Unlimited']]){const opt=element('option',label);opt.value=value;bulk.append(opt);}
+    const bulk=element('select');bulk.title='Device policy for all students (R = restricted, U = unrestricted)';bulk.setAttribute('aria-label','Bulk device policy for all students');bulk.style.width='116px';bulk.style.minWidth='116px';bulk.style.maxWidth='116px';bulk.style.margin='0';
+    for(const [value,label] of [['','⚙ Devices'],['disable','Restrict all · 1 Device'],['unlimited','Unrestrict all · Unlimited']]){const opt=element('option',label);opt.value=value;bulk.append(opt);}
     bulk.onchange=async()=>{
      const operation=bulk.value;bulk.value='';if(!operation||bulk.disabled)return;bulk.disabled=true;
      try{
@@ -106,7 +106,7 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
       if(!Number.isInteger(r.data?.updated)||r.data.operation!==operation)throw Error('Bulk result not confirmed. Refresh before retrying.');
       await loadStudents();status('Device policy updated for '+r.data.updated+' students.');
      }catch(e){status(e.message,true);}finally{bulk.disabled=false;}
-    };th.append(document.createTextNode(' '),bulk);
+    };th.replaceChildren(bulk);th.style.verticalAlign='middle';
    }
   }head.append(hr);const body=element('tbody');
   for(const p of accounts){const row=element('tr');row.dataset.accountId=p.id;
