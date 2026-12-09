@@ -1,3 +1,4 @@
+import {mountMcqListening,stopMcqListening} from './mcq-listening.js?v=1';
 import {openMcqCinema,closeMcqCinema} from './mcq-cinema.js?v=1';
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4195-vocabno1';
@@ -31,7 +32,7 @@ function learningAlert(message){
  if(!d.open)d.showModal();
 }
 async function run(fn){if(busy)return;busy=true;$('status').classList.remove('course-success');$('status').textContent='';try{await fn()}catch(e){learningAlert(e.message)}finally{busy=false}}
-function clear(keepWorkspaceFullscreen=false){closeMcqCinema();closeVisualViewer();closeCourseSwitcher();closeQuestionFlashcards();clearLiveClass(attempt);clearWorkspace(attempt,keepWorkspaceFullscreen);closeTestDialog();view.classList.remove('test-active-view');forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
+function clear(keepWorkspaceFullscreen=false){stopMcqListening();closeMcqCinema();closeVisualViewer();closeCourseSwitcher();closeQuestionFlashcards();clearLiveClass(attempt);clearWorkspace(attempt,keepWorkspaceFullscreen);closeTestDialog();view.classList.remove('test-active-view');forgetResume();epoch++;clearInterval(timer);attempt=null;view.replaceChildren()}
 // Keep only navigation preferences and the attempt identifier in tab storage.
 const resumeKey='alnoor-learning-resume-v1';
 let resumeUser=null;
@@ -141,8 +142,8 @@ async function start(t,mode,timed){
  saveResume();await showQuestion(0);startClock();
 }
 async function loadQuestion(a,i){const r=await api('question',{attempt:a.attempt.id,index:i});if(!await verifyAttemptLanguages(a,r.permissions))return false;a.questions[i]=r.question;a.loaded.add(i);if(a.mode==='practice'&&r.question.correct!==undefined)a.feedback[i]=r.question;return true;}
-function jumpQuestion(i){const a=attempt;if(!a)return;a.index=i;for(const b of view.querySelectorAll('[data-question-nav]'))b.classList.toggle('current',Number(b.dataset.questionNav)===i);$('question-'+i)?.scrollIntoView({block:'start'});updateTestBar(a);saveResume();}
-async function showQuestion(i){const a=attempt;if(!a)return;if(a.all){jumpQuestion(i);return}if(!a.result&&!await loadQuestion(a,i))return;if(attempt!==a)return;a.index=i;render();if(a.classView||workspaceFocus(a))window.scrollTo(0,0)}
+function jumpQuestion(i){stopMcqListening();const a=attempt;if(!a)return;a.index=i;for(const b of view.querySelectorAll('[data-question-nav]'))b.classList.toggle('current',Number(b.dataset.questionNav)===i);$('question-'+i)?.scrollIntoView({block:'start'});updateTestBar(a);saveResume();}
+async function showQuestion(i){stopMcqListening();const a=attempt;if(!a)return;if(a.all){jumpQuestion(i);return}if(!a.result&&!await loadQuestion(a,i))return;if(attempt!==a)return;a.index=i;render();if(a.classView||workspaceFocus(a))window.scrollTo(0,0)}
 async function verifyAttemptLanguages(a,p){
  if(!p||p.en===a.permissions.en&&p.es===a.permissions.es&&!!p.dgt_single===!!a.permissions.dgt_single)return true;
  if(!a.permissions.dgt_single&&!p.dgt_single){clear();throw Error('Course language permissions changed. Return to My Courses and restart the test.');}
@@ -236,7 +237,7 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
   },'mcq-shortcut');
   cinema.title='Independent full-screen MCQ presentation';questionHeader.append(cinema);
  }
- if(!inClass)workspaceQuickToolbar(a,questionHeader,toolbox,tevControls);
+ mountMcqListening(panel,questionHeader); if(!inClass)workspaceQuickToolbar(a,questionHeader,toolbox,tevControls);
  return panel}
 
 // R4.18.2: full-screen teacher view reuses the same attempt and renderer.
