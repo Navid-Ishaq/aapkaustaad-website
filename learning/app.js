@@ -1,5 +1,5 @@
 import {mountMcqListening,stopMcqListening} from './mcq-listening.js?v=1';
-import {openMcqCinema,closeMcqCinema} from './mcq-cinema.js?v=1';
+import {openMcqCinema,closeMcqCinema} from './mcq-cinema.js?v=4200-answer-touch';
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4195-vocabno1';
 import {openQuestionFlashcards,closeQuestionFlashcards} from './question-flashcards.js?v=41942';
@@ -232,6 +232,16 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
    const alive=()=>attempt===a&&!!account&&(a.mode==='practice'||!!a.result)&&!a.classView;
    const teacher=!!account?.teacher;
    openMcqCinema({total:a.questions.length,start:i,title:a.t.name,languages:{en:!!a.en,es:!!a.es},teacher,active:alive,
+    resolveAnswer:async(j,q)=>{
+     if(!alive())throw Error('Cinema is no longer active');
+     if(Number.isInteger(q.correct))return q.correct;
+     if(a.result||a.mode!=='practice')throw Error('Answer unavailable');
+     const r=await api('practice-flashcard',{attempt:a.attempt.id,index:j});
+     if(!alive()||!await verifyAttemptLanguages(a,r.permissions))throw Error('Access unavailable');
+     const fresh=r.question;
+     if(!fresh||JSON.stringify(fresh.opts)!==JSON.stringify(q.opts))throw Error('Question changed. Reopen Cinema.');
+     return fresh.correct;
+    },
     load:async j=>{const r=await api('question',{attempt:a.attempt.id,index:j});if(!alive()||!await verifyAttemptLanguages(a,r.permissions))return null;return r.question;},
     exportRecord:teacher?async()=>{if(!alive()||!account?.teacher)throw Error('Administrator required');const record=await api('export-test',{test:a.t.id});return {record,privateImage:async args=>{if(!alive()||!account?.teacher)throw Error('Administrator required');return (await api('export-image',args)).data;}};}:null});
   },'mcq-shortcut');

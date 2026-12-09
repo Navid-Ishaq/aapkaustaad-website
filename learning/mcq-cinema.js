@@ -5,7 +5,7 @@ export const palette=['#004951','#a92734','#510798','#1429b4','#075326','#a93508
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 let current;
 export function closeMcqCinema(){if(current?.open)current.close();}
-export function openMcqCinema({total,start,load,active,languages,title,teacher,exportRecord}){
+export function openMcqCinema({total,start,load,active,languages,title,teacher,exportRecord,resolveAnswer}){
  if(current?.open||!active())return;
  const d=el('dialog',undefined,'mcq-cinema');current=d;d.setAttribute('aria-label','MCQ Cinema');
  const tools=el('div',undefined,'cinema-tools'),stage=el('div',undefined,'cinema-stage'),status=el('p',undefined,'cinema-status');status.setAttribute('role','status');
@@ -18,7 +18,53 @@ export function openMcqCinema({total,start,load,active,languages,title,teacher,e
  tools.append(prev,count,next,full,hide,slider,close);d.append(tools,modes,status,stage);document.body.append(d);
  const guard=()=>d.open&&active();
  async function show(n){if(n<0||n>=total||!guard()||loading)return;loading=true;const ticket=++serial;prev.disabled=next.disabled=true;stage.replaceChildren();modes.replaceChildren();status.textContent='Loading authorized question…';try{const q=await load(n);if(!guard()||ticket!==serial||!q){if(d.open)d.close();return;}index=n;count.textContent=`${n+1} / ${total}`;stage.style.background=palette[n%palette.length];stage.style.setProperty('--cinema-scale',scale/100);const heading=el('div',undefined,'cinema-question'),normal=el('div',undefined,'cinema-normal'),left=el('div'),pics=el('div',undefined,'cinema-images'),alternate=el('div');const titleBar=el('div',`${title} · MCQ ${n+1}`,'cinema-brand');stage.append(titleBar,normal,alternate);normal.append(left,pics);left.append(heading);for(const [key,allowed] of Object.entries(languages)){if(allowed&&q[key])heading.append(el('div',q[key]));}const opts=q.opts.map((o,j)=>{const box=el('div',undefined,'cinema-option');if(languages.es&&o[0])box.append(el('div',`${String.fromCharCode(65+j)} — ${o[0]}`));if(languages.en&&o[1])box.append(el('div',`${String.fromCharCode(65+j)} — ${o[1]}`));left.append(box);return box;});for(const src of [...(q.imgs||[]),...(q.learning_imgs||[]),...(q.refs||[])]){const img=el('img');img.alt='Original MCQ image';img.src=src;pics.append(brandVisualImage(img));}if(!pics.childElementCount)pics.hidden=true;
- const answer=Number.isInteger(q.correct)?q.correct:null;if(answer!==null){let shown=false;modes.append(btn('A · Answer',()=>{shown=!shown;opts[answer]?.classList.toggle('cinema-answer',shown);}));}
+ let answer=Number.isInteger(q.correct)?q.correct:null;
+ let checking=false;
+ const paintSelection=(selected)=>{
+  opts.forEach((box,j)=>{
+   box.classList.remove('cinema-answer','cinema-wrong');
+   box.classList.toggle('cinema-answer',j===answer);
+   box.classList.toggle('cinema-wrong',j===selected&&j!==answer);
+   box.setAttribute('aria-pressed',String(j===selected));
+   const previous=box.querySelector('.cinema-feedback');
+   if(previous)previous.remove();
+   if(j===answer||j===selected){
+    box.append(el('div',j===answer?'Correct answer':'Wrong answer','cinema-feedback'));
+   }
+  });
+ };
+ const selectAnswer=async selected=>{
+  if(checking||loading||!guard()||ticket!==serial)return;
+  checking=true;
+  try{
+   if(answer===null){
+    status.textContent='Checking answer...';
+    const verified=await resolveAnswer(n,q);
+    if(!guard()||ticket!==serial)return;
+    if(!Number.isInteger(verified)||verified<0||verified>=opts.length)throw Error('Correct answer unavailable');
+    answer=verified;
+   }
+   if(!guard()||ticket!==serial)return;
+   paintSelection(selected);
+   status.textContent=selected===answer?'Correct answer':'Wrong answer';
+  }catch(e){
+   if(guard()&&ticket===serial)status.textContent=e.message||'Answer unavailable';
+  }finally{checking=false;}
+ };
+ opts.forEach((box,j)=>{
+  box.setAttribute('role','button');
+  box.setAttribute('tabindex','0');
+  box.setAttribute('aria-pressed','false');
+  box.onclick=()=>{
+   if(!window.getSelection()?.toString().trim())selectAnswer(j);
+  };
+  box.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    selectAnswer(j);
+   }
+  };
+ });if(answer!==null){let shown=false;modes.append(btn('A · Answer',()=>{shown=!shown;opts[answer]?.classList.toggle('cinema-answer',shown);}));}
  if(teachingModes(q).T){mountTeachingModes({q,controls:modes,question:heading,options:opts,normal,alternate,allowExplanation:teacher||answer!==null,positionKey:'cinema',flashLanguages:languages});for(const [key,label] of [['roman','R'],['urdu','U']])modes.append(btn(label,()=>openTeachingReference(q,key,{showAnswer:answer!==null})));}
  else alternate.hidden=true;stage.append(el('div','AL-NOOR Language Academy · AapKaUstaad.com','cinema-brand'));status.textContent='';}catch(e){if(guard())status.textContent=e.message||'Question unavailable';}finally{loading=false;prev.disabled=index===0;next.disabled=index===total-1;}}
  if(teacher&&exportRecord){const exp=btn('Admin · PDF / PPTX',async()=>{exp.disabled=true;try{const {exportCinema}=await import('./cinema-export.js?v=1');await exportCinema(exportRecord,guard,status);}catch(e){status.textContent=e.message;}finally{exp.disabled=false;}});tools.append(exp);}

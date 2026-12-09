@@ -21,3 +21,33 @@
     background: rgba(0,0,0,.25) !important;
     color: #ffffff !important;
 }
+
+/* CINEMA-ANSWER-TOUCH */
+.mcq-cinema .cinema-option[role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color .15s, border-color .15s;
+}
+
+.mcq-cinema .cinema-option[role="button"]:focus-visible {
+    outline: 3px solid #ffdc72;
+    outline-offset: 3px;
+}
+
+.mcq-cinema .cinema-stage .cinema-option.cinema-answer {
+    background: #137443 !important;
+    border: 2px solid #b1ffd0 !important;
+    color: #ffffff !important;
+}
+
+.mcq-cinema .cinema-stage .cinema-option.cinema-wrong {
+    background: #a52b36 !important;
+    border: 2px solid #ffc0c5 !important;
+    color: #ffffff !important;
+}
+
+.mcq-cinema .cinema-feedback {
+    font-size: .55em;
+    font-weight: 800;
+    margin-top: 5px;
+}
