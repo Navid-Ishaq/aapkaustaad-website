@@ -1,4 +1,4 @@
-import {mountMcqListening,stopMcqListening} from './mcq-listening.js?v=2';
+import {mountMcqListening,stopMcqListening} from './mcq-listening.js?v=3';
 import {openMcqCinema,closeMcqCinema} from './mcq-cinema.js?v=4200-answer-touch';
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4195-vocabno1';
@@ -253,7 +253,7 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
  const listeningActive=()=>attempt===a&&!!account&&!!account.teacher===listeningTeacher&&!!a.result===listeningReview&&(a.mode==='practice'||listeningReview);
  const listeningQuestion={...q,teaching:fb?.teaching||q.teaching};
  const listeningAnswer=listeningReview||(a.mode==='practice'&&(listeningTeacher||a.answers[i]!==undefined))?correctIndex(q,fb):null;
- const listeningStudio=listeningAllowed?{question:listeningQuestion,index:i,total:a.questions.length,languages:{es:!!a.es,en:!!a.en},allowTeaching:true,correct:listeningAnswer,active:listeningActive,
+ const listeningStudio=listeningAllowed?{question:listeningQuestion,index:i,total:a.questions.length,languages:{es:!!a.es,en:!!a.en},allowTeaching:true,allowExplanation:!!account?.teacher||Number.isInteger(fb?.correct)||listeningReview,getMode:()=>control?.mode||"",correct:listeningAnswer,active:listeningActive,
   resolveAnswer:listeningTeacher&&!listeningReview&&!edited&&a.mode==='practice'&&listeningAnswer===null?async()=>{
    if(!listeningActive())return null;
    const r=await api('practice-flashcard',{attempt:a.attempt.id,index:i});
