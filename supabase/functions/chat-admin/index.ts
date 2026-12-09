@@ -56,9 +56,16 @@ Deno.serve(async req=>{
   return p;
  }
  switch(b.action){
+ case 'student-device-bulk':{
+  requireValue(isOwner,'Only the owner can change all student device policies');
+  requireValue(['disable','unlimited'].includes(b.operation)&&b.confirmation==='ALL STUDENTS','Explicit bulk confirmation required');
+  const changed=await admin.rpc('student_device_bulk',{p_actor:user.id,p_action:b.operation,p_confirmation:b.confirmation});
+  if(changed.error)return reply({error:'Bulk device policy not confirmed. Refresh and inspect current settings.'},409);
+  return reply({data:changed.data});
+ }
  case 'student-device-security':{
   requireValue(uuid(b.user_id),'Invalid student');
-  requireValue(['list','enable','disable','remove','reset','logout'].includes(b.operation),'Invalid device action');
+  requireValue(['list','enable','disable','remove','reset','logout','unlimited'].includes(b.operation),'Invalid device action');
   const result=await admin.rpc('student_device_admin',{p_actor:user.id,p_student:b.user_id,p_action:b.operation,
    p_device:b.device_id??null,p_revision:b.revision??null});
   if(result.error)return reply({error:'Device settings could not be saved or loaded. Reopen Device security and check the current registrations.'},409);

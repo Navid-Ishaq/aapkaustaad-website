@@ -50,7 +50,7 @@ const operation=async(action,options={},actor=teacher)=>call('/functions/v1/chat
 async function list(){const r=await operation('list');assert.ok(r.ok);return r.data.data;}
 async function change(action,id){const {revision}=await list();const r=await operation(action,{revision,device_id:id});assert.ok(r.ok);return r.data.data;}
 const initial=await list();
-assert.deepEqual(initial.devices,[],'Use a fresh dedicated demo account');assert.equal(initial.allow_second,false);
+assert.deepEqual(initial.devices,[],'Use a fresh dedicated demo account');assert.equal(initial.allow_second,false);assert.equal(initial.unlimited,false);
 const [a,b,c]=await Promise.all([makeBrowser(),makeBrowser(),makeBrowser()]);
 const attempts=[];
 try{
@@ -103,6 +103,18 @@ try{
   const refreshed=await required('/auth/v1/token?grant_type=refresh_token',null,{refresh_token:authorized.refresh_token});
   assert.equal(await status(refreshed),'active');
   assert.ok((await home(teacher)).ok);
+  assert.equal((await change('unlimited')).unlimited,true);
+  const u1=await login();assert.equal(await claim(u1,a),'active');
+  const u2=await login();assert.equal(await claim(u2,b),'active');
+  const u3=await login();assert.equal(await claim(u3,c),'active');
+  assert.equal((await list()).devices.length,3);assert.equal(await status(u3),'active');
+  assert.deepEqual(await profile(u1),[]);assert.deepEqual(await profile(u2),[]);
+  assert.equal((await call('/functions/v1/chat-admin',u3,{action:'student-device-bulk',operation:'unlimited',confirmation:'ALL STUDENTS'})).status,403);
+  const limited=await change('enable');assert.equal(limited.unlimited,false);assert.equal(limited.devices.length,2);assert.equal(await status(u3),'active');
+  const newBrowser=await makeBrowser(),newLogin=await login();assert.equal(await claim(newLogin,newBrowser),'device_limit');assert.equal(await status(u3),'active');
+  const retained=limited.devices.find(d=>d.active);assert.ok(retained);
+  const restricted=await change('disable',retained.id);assert.equal(restricted.devices.length,1);assert.equal(restricted.unlimited,false);assert.equal(await status(u3),'active');
+  console.log('PASS unlimited browser registration, single active session, student bulk denial, and return to 2/1 devices.');
   console.log('PASS staging Auth, device limits, admin permissions, stale Learning/RLS reads, logout, device selection, removal and concurrent logins.');
 }finally{
   await change('reset');await change('disable');
