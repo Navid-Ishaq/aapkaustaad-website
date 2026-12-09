@@ -1,4 +1,4 @@
-import {mountMcqListening,stopMcqListening} from './mcq-listening.js?v=1';
+import {mountMcqListening,stopMcqListening} from './mcq-listening.js?v=2';
 import {openMcqCinema,closeMcqCinema} from './mcq-cinema.js?v=4200-answer-touch';
 import {smartConfirm,smartNotice,smartPrompt,smartDelete} from '../smart-dialog.js?v=4188';
 import {mountTeachingModes,teachingModes} from './teaching-modes.js?v=4195-vocabno1';
@@ -247,7 +247,22 @@ function questionPanel(a,i){const edited=account?.teacher?a.teacherEdits?.[i]:nu
   },'mcq-shortcut');
   cinema.title='Independent full-screen MCQ presentation';questionHeader.append(cinema);
  }
- mountMcqListening(panel,questionHeader); if(!inClass)workspaceQuickToolbar(a,questionHeader,toolbox,tevControls);
+  // V2 studio uses only the currently authorised question; no attempt writes.
+ const listeningTeacher=!!account?.teacher,listeningReview=!!a.result;
+ const listeningAllowed=!mockActive&&(a.mode==='practice'||listeningReview);
+ const listeningActive=()=>attempt===a&&!!account&&!!account.teacher===listeningTeacher&&!!a.result===listeningReview&&(a.mode==='practice'||listeningReview);
+ const listeningQuestion={...q,teaching:fb?.teaching||q.teaching};
+ const listeningAnswer=listeningReview||(a.mode==='practice'&&(listeningTeacher||a.answers[i]!==undefined))?correctIndex(q,fb):null;
+ const listeningStudio=listeningAllowed?{question:listeningQuestion,index:i,total:a.questions.length,languages:{es:!!a.es,en:!!a.en},allowTeaching:true,correct:listeningAnswer,active:listeningActive,
+  resolveAnswer:listeningTeacher&&!listeningReview&&!edited&&a.mode==='practice'&&listeningAnswer===null?async()=>{
+   if(!listeningActive())return null;
+   const r=await api('practice-flashcard',{attempt:a.attempt.id,index:i});
+   if(!listeningActive()||!await verifyAttemptLanguages(a,r.permissions)||!listeningActive())return null;
+   const fresh=r.question;
+   if(!fresh||fresh.es!==q.es||fresh.en!==q.en||JSON.stringify(fresh.opts)!==JSON.stringify(q.opts))return null;
+   return Number.isInteger(fresh.correct)?fresh.correct:null;
+  }:null}:null;
+ mountMcqListening(panel,questionHeader,listeningStudio); if(!inClass)workspaceQuickToolbar(a,questionHeader,toolbox,tevControls);
  return panel}
 
 // R4.18.2: full-screen teacher view reuses the same attempt and renderer.
