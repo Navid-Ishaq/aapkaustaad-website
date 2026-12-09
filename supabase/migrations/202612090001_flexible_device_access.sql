@@ -100,7 +100,7 @@ begin
   if a.session_id=p_session and a.active_slot=chosen then return 'active'; end if;
   if issued<=a.cutoff or issued<clock_timestamp()-interval '2 minutes' then return 'login_required'; end if;
   if chosen is null then
-    if not a.unlimited_devices and (select count(*) from chat_private.student_devices where student=p_student) >= case when a.allow_second then 2 else 1 end then
+    if not a.unlimited_devices and (select count(*) from chat_private.student_devices where student=p_student) >= (case when a.allow_second then 2 else 1 end) then
       return 'device_limit';
     end if;
     select min(candidate) into chosen from (
