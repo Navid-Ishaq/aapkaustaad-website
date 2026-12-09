@@ -8,7 +8,7 @@ const {randomUUID}=require('node:crypto');
 const root=path.resolve(__dirname,'../..');
 const origin='http://127.0.0.1:41731',student=randomUUID();
 const devices=new Map();
-let active=null,allow=false,revision=0;
+let active=null,allow=false,unlimited=false,revision=0;
 const sdk=`export function createClient(url,key,{auth:o}){
   const session=async()=>JSON.parse(await o.storage.getItem(o.storageKey));
   const db={
@@ -40,7 +40,7 @@ function request(name,b){
   if(name==='student_session_logout'){if(active===token)active=null;return null;}
   if(name==='student-device'){
     const fp=require('node:crypto').createHash('sha256').update(Buffer.from(b.key,'base64')).digest('hex');
-    if(!devices.has(fp)&&devices.size>=(allow?2:1))return {state:'device_limit'};
+    if(!unlimited&&!devices.has(fp)&&devices.size>=(allow?2:1))return {state:'device_limit'};
     devices.set(fp,{id:devices.get(fp)?.id||randomUUID(),description:b.mobile?'Chrome · Android':'Chrome · Windows',
       registered:'2026-12-05T09:00:00Z',last_login:'2026-12-05T10:00:00Z',token});
     active=token;revision++;return {state:'active'};
@@ -50,9 +50,10 @@ function request(name,b){
 function admin(b){
   if(b.operation!=='list'){
     assert.equal(b.revision,revision);
-    if(b.operation==='enable')allow=true;
+    if(b.operation==='unlimited'){allow=true;unlimited=true;}
+    else if(b.operation==='enable'){allow=true;unlimited=false;const keep=[...devices.entries()].sort((a,b)=>Number(b[1].token===active)-Number(a[1].token===active)).slice(0,2).map(([fp])=>fp);for(const fp of devices.keys())if(!keep.includes(fp))devices.delete(fp);}
     else if(b.operation==='disable'||b.operation==='remove'){
-      if(b.operation==='disable')allow=false;
+      if(b.operation==='disable'){allow=false;unlimited=false;}
       for(const [fp,d] of devices)if(b.operation==='disable'?d.id!==b.device_id:d.id===b.device_id){
         if(d.token===active)active=null;devices.delete(fp);
       }
@@ -61,7 +62,7 @@ function admin(b){
     else throw Error('Unexpected admin operation');
     revision++;
   }
-  return {data:{allow_second:allow,revision,devices:[...devices.values()].map(({token,...d})=>({...d,active:token===active}))}};
+  return {data:{allow_second:allow,unlimited,revision,devices:[...devices.values()].map(({token,...d})=>({...d,active:token===active}))}};
 }
 async function main(){
   const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'chrome',headless:true});
@@ -119,11 +120,11 @@ async function main(){
       await p.evaluate(async()=>{
         const {openDevicePanel}=await import('/student-security-panel.js');
         const element=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
-        await openDevicePanel({id:'demo',display_name:'Demo Student'},{edge:(_,b)=>window.demoAdmin(b),element});
+        void openDevicePanel({id:'demo',display_name:'Demo Student'},{edge:(_,b)=>window.demoAdmin(b),element});
       });
     }
     await open(panel);
-    await panel.getByLabel('Allow Second Device').click();await panel.getByText('Confirm change',{exact:true}).click();
+    await panel.getByLabel('Device allowance',{exact:true}).selectOption('enable');await panel.getByText('Confirm change',{exact:true}).click();
     await panel.getByText('Device settings saved.').waitFor();
     await login(mobile);await welcome(mobile);
     await laptop.evaluate(()=>window.dispatchEvent(new Event('online')));await denied(laptop,'another approved device');
@@ -138,21 +139,30 @@ async function main(){
     const small=await page(true);await open(small);
     const bounds=await small.locator('dialog').boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=391);
     if(process.env.ALNOOR_CAPTURE_DEMO==='1')await small.locator('dialog').screenshot({path:path.join(folder,'R4.19.5-mobile.png')});
-    await panel.getByLabel('Allow Second Device').click();await panel.getByText('Choose the browser to keep first.').waitFor();
-    await panel.getByRole('combobox').selectOption({index:2});
-    await panel.getByLabel('Allow Second Device').click();await panel.getByText('Confirm change',{exact:true}).click();
-    await panel.getByText('1 registered of 1 allowed.').waitFor();
+    await panel.getByLabel('Device allowance',{exact:true}).selectOption('disable');await panel.getByText('Choose the browser to keep first, then select 1 Device · R.').waitFor();
+    await panel.getByLabel('Browser to keep when selecting 1 Device · R',{exact:false}).selectOption({index:2});
+    await panel.getByLabel('Device allowance',{exact:true}).selectOption('disable');await panel.getByText('Confirm change',{exact:true}).click();
+    await panel.getByText('1 registered · 1 allowed. One active session remains enforced.').waitFor();
     await laptop.reload();await denied(laptop,'device authorization has been removed');
     await login(mobile);await welcome(mobile);await open(panel);
     await panel.getByText('Force logout',{exact:true}).click();await panel.getByText('Confirm change',{exact:true}).click();
     await panel.getByText('Session inactive',{exact:true}).waitFor();
     await mobile.reload();await denied(mobile,'Your session has ended.');
     await panel.getByText('Reset registrations',{exact:true}).click();await panel.getByText('Confirm change',{exact:true}).click();
-    await panel.getByText('0 registered of 1 allowed.').waitFor();
+    await panel.getByText('0 registered · 1 allowed. One active session remains enforced.').waitFor();
     await login(third);await welcome(third);await open(panel);
     await panel.getByText('Remove browser',{exact:true}).click();await panel.getByText('Confirm change',{exact:true}).click();
-    await panel.getByText('0 registered of 1 allowed.').waitFor();
-    console.log('PASS desktop/mobile panel, keep selection, removal, reset, replacement and force logout');
+    await panel.getByText('0 registered · 1 allowed. One active session remains enforced.').waitFor();
+    await open(panel);
+    await panel.getByLabel('Device allowance',{exact:true}).selectOption('unlimited');await panel.getByText('Confirm change',{exact:true}).click();
+    await panel.getByText('Device settings saved.').waitFor();
+    await login(laptop);await welcome(laptop);await login(mobile);await welcome(mobile);await login(third);await welcome(third);
+    assert.equal(devices.size,3);await laptop.reload();await denied(laptop,'another approved device');
+    await open(panel);await panel.getByLabel('Device allowance',{exact:true}).selectOption('enable');await panel.getByText('Confirm change',{exact:true}).click();
+    await panel.getByText('Device settings saved.').waitFor();assert.equal(devices.size,2);await third.reload();await welcome(third);
+    await panel.getByText('Reset registrations',{exact:true}).click();await panel.getByText('Confirm change',{exact:true}).click();
+    await panel.getByText('Device settings saved.').waitFor();
+    console.log('PASS desktop/mobile panel, keep selection, removal, reset, replacement, force logout and unlimited registration with single session');
     const chat=await page();await chat.goto(origin+'/student-chat.html');
     await chat.locator('#login-email').fill('demo@example.invalid');
     await chat.locator('#login-password').fill('demo-only');

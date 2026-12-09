@@ -2,7 +2,7 @@ import {mountHomeContent} from './home-content-admin.js?v=1';
 import {mountPricingAdmin} from './pricing-admin.js?v=2';
 import {smartConfirm,smartPrompt,smartNotice} from './smart-dialog.js?v=4188';
 import {coursePicker} from './student-chat-courses.js?v=4188';
-import {createDeviceCell} from './student-security-panel.js?v=4195devices';
+import {createDeviceCell} from './student-security-panel.js?v=20261209-mrd';
 // All account reads/changes go through the authenticated, server-authorized Edge Function.
 export function createAdminTools({db,edge,getClasses,status,element,button}) {
  const $=id=>document.getElementById(id);
@@ -92,7 +92,23 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
  function renderAccounts(container,accounts,memberships,kind,hasMore,page,total=null){
   if(kind==='students'){closePopovers();document.querySelectorAll('.sc-class-popover').forEach(p=>p.remove());}
   container.replaceChildren();const table=element('table',undefined,'sc-account-table'+(kind==='students'?' sc-course-table':''));table.setAttribute('aria-label',kind==='teachers'?'Teacher Admin accounts':'Student accounts');const head=element('thead'),hr=element('tr');
-  for(const title of ['Name','Email','Password',kind==='teachers'?'Role':'Classes',...(kind==='students'?['Courses','Language']:[]),kind==='teachers'?'Admin access':'Chat access',...(kind==='students'?['Devices']:[]),'Actions'])hr.append(element('th',title));head.append(hr);const body=element('tbody');
+  for(const title of ['Name','Email','Password',kind==='teachers'?'Role':'Classes',...(kind==='students'?['Courses','Language']:[]),kind==='teachers'?'Admin access':'Chat access',...(kind==='students'?['Devices']:[]),'Actions']){
+   const th=element('th',title);hr.append(th);
+   if(title==='Devices'&&kind==='students'&&isOwner){
+    const bulk=element('select');bulk.title='Device policy for all students (R = restricted, U = unrestricted)';bulk.setAttribute('aria-label','Bulk device policy for all students');bulk.style.width='116px';bulk.style.minWidth='116px';bulk.style.maxWidth='116px';bulk.style.margin='0';
+    for(const [value,label] of [['','⚙ Devices'],['disable','Restrict all · 1 Device'],['unlimited','Unrestrict all · Unlimited']]){const opt=element('option',label);opt.value=value;bulk.append(opt);}
+    bulk.onchange=async()=>{
+     const operation=bulk.value;bulk.value='';if(!operation||bulk.disabled)return;bulk.disabled=true;
+     try{
+      const message=operation==='disable'?'Restrict ALL existing students (all pages and search results) to one browser? Excess registrations will be removed; the active browser is kept when present, otherwise the most recent.':'Allow unlimited registered browsers for ALL existing students, including those outside the current page? One active session remains enforced. New students still default to one browser.';
+      if(!await smartConfirm(message,{title:'Bulk device policy',kind:'policy',confirmText:'Apply to ALL students'}))return;
+      const r=await edge('chat-admin',{action:'student-device-bulk',operation,confirmation:'ALL STUDENTS'});
+      if(!Number.isInteger(r.data?.updated)||r.data.operation!==operation)throw Error('Bulk result not confirmed. Refresh before retrying.');
+      await loadStudents();status('Device policy updated for '+r.data.updated+' students.');
+     }catch(e){status(e.message,true);}finally{bulk.disabled=false;}
+    };th.replaceChildren(bulk);th.style.verticalAlign='middle';
+   }
+  }head.append(hr);const body=element('tbody');
   for(const p of accounts){const row=element('tr');row.dataset.accountId=p.id;
    const name=element('td'),email=element('td'),password=element('td'),classes=element('td'),access=element('td');
    if(p.is_owner){name.append(element('strong',p.display_name));email.append(element('span',p.email));password.append(element('span','Use Change password','sc-muted'));classes.append(element('span','Owner','sc-owner-badge'));access.append(element('span','Protected','sc-enabled'));}
@@ -113,6 +129,7 @@ export function createAdminTools({db,edge,getClasses,status,element,button}) {
    const data=response.data;
    if(generation!==studentGeneration)return data;
    if(!data.accounts.length&&page>0){studentPage=Math.max(0,Math.ceil((data.total??0)/25)-1);return await loadStudents();}
+   isOwner=data.is_owner===true;
    renderAccounts($('admin-students'),data.accounts,data.memberships,'students',data.has_more,page,data.total);
    searchNote.textContent=Number.isInteger(data.total)?data.total+(search?' matching students':' students'):'';
    return data;

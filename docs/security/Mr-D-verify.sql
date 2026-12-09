@@ -1,0 +1,5 @@
+-- Read-only verification after migration. No student personal data returned.
+select enabled,epoch from chat_private.device_policy where singleton;
+select count(*) filter(where unlimited_devices) as unlimited_accounts,count(*) filter(where not unlimited_devices and allow_second) as two_device_accounts,count(*) filter(where not unlimited_devices and not allow_second) as one_device_accounts from chat_private.device_accounts;
+select count(*) as invalid_restricted_capacity from chat_private.device_accounts a where not a.unlimited_devices and (select count(*) from chat_private.student_devices d where d.student=a.student)>case when a.allow_second then 2 else 1 end;
+select has_function_privilege('authenticated','public.student_device_bulk(uuid,text,text)','execute') as authenticated_bulk_must_be_false,has_function_privilege('anon','public.student_device_bulk(uuid,text,text)','execute') as anon_bulk_must_be_false,has_function_privilege('service_role','public.student_device_bulk(uuid,text,text)','execute') as service_bulk_must_be_true;
